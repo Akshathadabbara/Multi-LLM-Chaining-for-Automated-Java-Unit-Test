@@ -237,7 +237,7 @@ class RefinementService:
         7. Record updated execution & coverage on TestRefinement.
         8. Return structured before/after comparison.
         """
-        cls._check_project_access(db, project_id, user_id)
+        proj = cls._check_project_access(db, project_id, user_id)
 
         # ── 1. Retrieve Generation ─────────────────────────────────────────────
         gen = db.query(TestGeneration).filter(
@@ -609,6 +609,7 @@ class RefinementService:
                 survived_mutations=survived_mut,
             )
             db.add(tr_record)
+            proj.status = "Completed" if exec_res.execution_success else "Failed"
 
             if cov and cov.status == "measured":
                 db.add(

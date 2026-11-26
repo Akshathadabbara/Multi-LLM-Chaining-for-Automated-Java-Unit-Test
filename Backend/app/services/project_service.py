@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.models.project import Project
 from app.models.source_file import SourceFile
+from app.models.test_generation import TestGeneration
 from app.models.test_result import TestResult
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
 
@@ -74,6 +75,25 @@ class ProjectService:
         )
         latest_cov = latest_res.line_coverage if latest_res and latest_res.line_coverage is not None else None
 
+        effective_status = project.status
+        if (effective_status or "Draft").lower() == "draft":
+            if latest_res is not None:
+                if latest_res.execution_success or latest_res.status == "completed":
+                    effective_status = "Completed"
+                elif latest_res.status in ("compilation_failed", "failed", "timeout"):
+                    effective_status = "Failed"
+            else:
+                has_gen = (
+                    db.query(TestGeneration.id)
+                    .filter(
+                        TestGeneration.project_id == project.id,
+                        TestGeneration.status == "generated",
+                    )
+                    .first()
+                )
+                if has_gen is not None:
+                    effective_status = "Ready"
+
         return ProjectOut(
             id=project.id,
             name=project.name,
@@ -81,7 +101,7 @@ class ProjectService:
             language=project.language,
             java_version=project.java_version or "17",
             build_tool=project.build_tool,
-            status=project.status,
+            status=effective_status,
             user_id=project.user_id,
             owner_id=project.user_id,
             source_file_count=source_count,
