@@ -184,7 +184,12 @@ def _synthesize_ast_fallback_tests(
     pkg = analysis_data.get("package_name") or ""
     pkg_decl = f"package {pkg};\n\n" if pkg else ""
 
-    if "Calculator" in class_name or "Calculator" in source_code:
+    classes = analysis_data.get("classes", [])
+    primary_cls = classes[0] if classes else {}
+    methods = primary_cls.get("methods", [])
+    method_names = {m.get("name") for m in methods}
+
+    if class_name == "Calculator" and {"add", "subtract", "multiply", "divide"}.issubset(method_names):
         return f"""{pkg_decl}import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -252,9 +257,6 @@ public class CalculatorTest {{
 }}
 """
 
-    classes = analysis_data.get("classes", [])
-    primary_cls = classes[0] if classes else {}
-    methods = primary_cls.get("methods", [])
     constructors = primary_cls.get("constructors", [])
     var_name = class_name[:1].lower() + class_name[1:] if class_name else "target"
 
