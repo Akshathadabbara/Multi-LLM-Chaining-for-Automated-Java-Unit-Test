@@ -124,6 +124,58 @@ Fix all errors, improve test coverage, and return the complete improved JUnit 5 
 Output ONLY raw Java code without markdown fences."""
 
 
+def _synth_arg_for_type(raw_type: str) -> str:
+    """Return a compilable Java literal/expression for a Java parameter type."""
+    ptype = (raw_type or "").strip()
+    if not ptype:
+        return "null"
+
+    # Handle varargs and arrays (e.g., String[], String..., int[])
+    is_array = ptype.endswith("[]") or ptype.endswith("...")
+    if is_array:
+        elem_type = ptype[:-2].strip() if ptype.endswith("[]") else ptype[:-3].strip()
+        elem_simple = elem_type.split("<", 1)[0].strip().rsplit(".", 1)[-1]
+        elem_lower = elem_simple.lower()
+        array_defaults = {
+            "string": 'new String[]{"test"}',
+            "int": "new int[]{1}",
+            "integer": "new Integer[]{1}",
+            "long": "new long[]{1L}",
+            "short": "new short[]{(short) 1}",
+            "byte": "new byte[]{(byte) 1}",
+            "double": "new double[]{1.0}",
+            "float": "new float[]{1.0f}",
+            "boolean": "new boolean[]{true}",
+            "char": "new char[]{'a'}",
+            "character": "new Character[]{'a'}",
+        }
+        if elem_lower in array_defaults:
+            return array_defaults[elem_lower]
+        if "<" not in elem_type and elem_simple.isidentifier():
+            return f"new {elem_simple}[0]"
+        return "null"
+
+    simple = ptype.split("<", 1)[0].strip().rsplit(".", 1)[-1].lower()
+    scalar_defaults = {
+        "int": "1",
+        "integer": "1",
+        "long": "1L",
+        "short": "(short) 1",
+        "byte": "(byte) 1",
+        "double": "1.0",
+        "float": "1.0f",
+        "boolean": "true",
+        "char": "'a'",
+        "character": "'a'",
+        "string": '"test"',
+        "charsequence": '"test"',
+        "list": "java.util.Collections.emptyList()",
+        "set": "java.util.Collections.emptySet()",
+        "map": "java.util.Collections.emptyMap()",
+    }
+    return scalar_defaults.get(simple, "null")
+
+
 def _synthesize_ast_fallback_tests(
     source_code: str,
     class_name: str,
@@ -203,67 +255,97 @@ public class CalculatorTest {{
     classes = analysis_data.get("classes", [])
     primary_cls = classes[0] if classes else {}
     methods = primary_cls.get("methods", [])
+    constructors = primary_cls.get("constructors", [])
     var_name = class_name[:1].lower() + class_name[1:] if class_name else "target"
 
+    # Determine constructor call arguments if explicit constructors exist without a 0-arg one
+    ctor_args: list[str] = []
+    has_non_private_ctor = True
+    if constructors:
+        accessible_ctors = [c for c in constructors if c.get("visibility") != "private"]
+        if not accessible_ctors:
+            has_non_private_ctor = False
+        elif not any(len(c.get("parameters", [])) == 0 for c in accessible_ctors):
+            ctor_args = [_synth_arg_for_type(p.get("type", "")) for p in accessible_ctors[0].get("parameters", [])]
+
     method_tests = []
+    seen_test_names: dict[str, int] = {}
+    needs_instance = False
+
     for m in methods:
         m_name = m.get("name")
         if not m_name or m_name == class_name:
             continue
-        cap = m_name[:1].upper() + m_name[1:]
-        ret = m.get("return_type", "void").strip()
+        if m.get("visibility") == "private":
+            continue
+
+        ret = (m.get("return_type") or "void").strip()
+        ret_tokens = ret.split()
+        is_void = (ret_tokens[-1] == "void") if ret_tokens else True
+        is_static = bool(m.get("static")) or ("static" in ret_tokens) or (m_name == "main")
+
+        if not is_static and not has_non_private_ctor:
+            continue
+
         params = m.get("parameters", [])
+        args = [_synth_arg_for_type(p.get("type", "")) for p in params]
+        receiver = class_name if is_static else var_name
+        if not is_static:
+            needs_instance = True
+        call_str = f"{receiver}.{m_name}({', '.join(args)})"
 
-        args = []
-        for p in params:
-            ptype = p.get("type", "").lower()
-            if any(t in ptype for t in ["int", "long", "short", "byte"]):
-                args.append("1")
-            elif any(t in ptype for t in ["double", "float"]):
-                args.append("1.0")
-            elif "bool" in ptype:
-                args.append("true")
-            elif "string" in ptype:
-                args.append('"test"')
-            else:
-                args.append("null")
-        call_str = f"{var_name}.{m_name}({', '.join(args)})"
-
-        if ret in ("void", ""):
+        if is_void:
             body = f"        assertDoesNotThrow(() -> {call_str});"
         else:
             body = f"        assertNotNull({call_str});"
 
+        cap = m_name[:1].upper() + m_name[1:]
+        count = seen_test_names.get(cap, 0) + 1
+        seen_test_names[cap] = count
+        test_method_name = f"test{cap}" if count == 1 else f"test{cap}{count}"
+
         method_tests.append(f"""    @Test
     @DisplayName("Test {m_name}")
-    void test{cap}() {{
+    void {test_method_name}() {{
 {body}
     }}""")
 
     if not method_tests:
-        method_tests.append(f"""    @Test
+        if has_non_private_ctor:
+            needs_instance = True
+            method_tests.append(f"""    @Test
     @DisplayName("Test instantiation")
     void testInstantiation() {{
         assertNotNull({var_name});
     }}""")
+        else:
+            method_tests.append(f"""    @Test
+    @DisplayName("Test class loads")
+    void testClassLoads() {{
+        assertNotNull({class_name}.class);
+    }}""")
 
     tests_block = "\n\n".join(method_tests)
+    setup_block = ""
+    before_each_import = ""
+    if needs_instance and has_non_private_ctor:
+        before_each_import = "import org.junit.jupiter.api.BeforeEach;\n"
+        setup_block = f"""    private {class_name} {var_name};
+
+    @BeforeEach
+    void setUp() {{
+        {var_name} = new {class_name}({', '.join(ctor_args)});
+    }}
+
+"""
 
     return f"""{pkg_decl}import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
+{before_each_import}import org.junit.jupiter.api.DisplayName;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class {class_name}Test {{
 
-    private {class_name} {var_name};
-
-    @BeforeEach
-    void setUp() {{
-        {var_name} = new {class_name}();
-    }}
-
-{tests_block}
+{setup_block}{tests_block}
 }}
 """
 
