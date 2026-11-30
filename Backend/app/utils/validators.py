@@ -102,7 +102,8 @@ def sanitize_test_code(test_code: str | None) -> str:
             lines = lines[:-1]
         code = "\n".join(lines).strip()
 
-    # 2. Strip rogue preamble lines before the first valid Java token
+    # 1.5 Strip invalid empty package declarations like 'package ;'
+    code = re.sub(r'^\s*package\s*;\s*\n?', '', code, flags=re.MULTILINE)
     # (such as 'com.testforge.services.PaymentServiceTest' or 'PaymentServiceTest.java' or 'Here is the test:')
     lines = code.splitlines()
     first_code_idx = 0

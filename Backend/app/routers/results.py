@@ -832,5 +832,13 @@ def seed_project_benchmark(
     )
     db.add(m1)
 
+    # Populate final summary metrics on the experiment record
+    exp.line_coverage = round(m1_line, 1)
+    exp.branch_coverage = round(m1_branch, 1)
+    exp.mutation_score = m1_mut
+    exp.execution_time_ms = 14016
+    exp.generation_id = gen.id if gen else None
+    exp.test_result_id = tr.id if tr else None
+
     db.commit()
     return {"status": "created", "experiment_id": exp_id}

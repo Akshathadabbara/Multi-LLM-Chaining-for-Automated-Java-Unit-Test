@@ -2396,60 +2396,66 @@ public class Calculator {
 
               {/* METRICS DISPLAY (Section 19) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 font-mono text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Compilation</span>
-                  <span className={`text-sm font-bold ${
-                    !executionResult ? 'text-slate-500' :
-                    executionResult.compile_success ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                  }`}>
-                    {!executionResult ? '--' : executionResult.compile_success ? 'SUCCESS' : 'FAILED'}
-                  </span>
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Compilation</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${
+                      !executionResult ? 'bg-slate-600' :
+                      executionResult.compile_success ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+                    }`} />
+                    <span className={`text-sm font-bold tracking-wide ${
+                      !executionResult ? 'text-slate-500' :
+                      executionResult.compile_success ? 'text-emerald-400' : 'text-rose-400'
+                    }`}>
+                      {!executionResult ? '--' : executionResult.compile_success ? 'SUCCESS' : 'FAILED'}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Test Status</span>
-                  <span className={`text-sm font-bold ${
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Test Status</span>
+                  <span className={`text-sm font-bold block truncate tracking-wide ${
                     !executionResult ? 'text-slate-500' :
-                    executionResult.execution_success ? 'text-emerald-600 dark:text-emerald-400' :
-                    executionResult.status === 'compilation_failed' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+                    executionResult.execution_success ? 'text-emerald-400' :
+                    executionResult.status === 'compilation_failed' ? 'text-amber-400' : 'text-rose-400'
                   }`}>
                     {!executionResult ? '--' : executionResult.status.toUpperCase()}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Total Tests</span>
-                  <span className="text-slate-900 dark:text-slate-100 text-sm font-bold">
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Total Tests</span>
+                  <span className="text-white text-sm font-bold block">
                     {executionResult ? (executionResult.total_tests ?? executionResult.tests_total ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Passed</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 text-sm font-bold">
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Passed</span>
+                  <span className="text-emerald-400 text-sm font-bold block">
                     {executionResult ? (executionResult.passed_tests ?? executionResult.tests_passed ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Failed</span>
-                  <span className={`text-sm font-bold ${
-                    executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Failed</span>
+                  <span className={`text-sm font-bold block ${
+                    executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-400' : 'text-slate-400'
                   }`}>
                     {executionResult ? (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Skipped</span>
-                  <span className="text-slate-600 dark:text-slate-400 text-sm font-bold">
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Skipped</span>
+                  <span className="text-slate-400 text-sm font-bold block">
                     {executionResult ? (executionResult.skipped_tests ?? executionResult.tests_skipped ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090d16] border border-slate-200 dark:border-slate-800 space-y-1 shadow-2xs col-span-2 sm:col-span-1">
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase font-semibold">Execution Time</span>
-                  <span className="text-cyan-700 dark:text-cyan-400 text-sm font-bold">
+                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md col-span-2 sm:col-span-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Execution Time</span>
+                  <span className="text-cyan-400 text-sm font-bold block">
                     {executionResult ? `${executionResult.execution_time_ms} ms` : '--'}
                   </span>
                 </div>
