@@ -329,15 +329,19 @@ _CONSTRUCTOR_RE = re.compile(
     re.MULTILINE,
 )
 _METHOD_RE = re.compile(
-    r'(?P<visibility>public|protected|private|)\s*'
-    r'(?P<modifiers>(?:static|abstract|final|synchronized|native|default)\s+)*'
-    r'(?P<return_type>[\w<>\[\],? ]+?)\s+'
+    r'(?:(?<=[{};\s])|^)'
+    r'(?:(?P<visibility>public|protected|private)\s+)?'
+    r'(?P<modifiers>(?:(?:static|abstract|final|synchronized|native|default)\s+)*)'
+    r'(?P<return_type>[\w.$]+(?:\s*<[^<>]+>)?(?:\s*\[\])*)\s+'
     r'(?P<name>[a-zA-Z_]\w*)\s*'
     r'\((?P<params>[^)]*)\)\s*'
-    r'(?:throws\s+(?P<throws>[\w, ]+))?\s*'
+    r'(?:throws\s+(?P<throws>[\w., ]+))?\s*'
     r'(?:\{|;)',
     re.MULTILINE,
 )
+_NON_METHOD_KEYWORDS = {
+    "if", "else", "for", "while", "switch", "catch", "return", "throw", "new", "try", "do", "case",
+}
 _FIELD_RE = re.compile(
     r'^\s*(?P<mods>(?:private|protected|public|static|final)\s+)+'
     r'(?P<type>[\w<>\[\],? ]+?)\s+'
@@ -410,10 +414,10 @@ def _analyze_with_regex(source_code: str) -> JavaAnalysis:
     for mm in _METHOD_RE.finditer(source_code):
         name = mm.group("name")
         ret_type = mm.group("return_type").strip()
-        # Avoid constructors being captured as methods
-        if name in [c.name for c in classes_info]:
+        # Avoid constructors or control-flow statements being captured as methods
+        if name in [c.name for c in classes_info] or name in _NON_METHOD_KEYWORDS or ret_type in _NON_METHOD_KEYWORDS:
             continue
-        vis = mm.group("visibility").strip() or "package"
+        vis = (mm.group("visibility") or "").strip() or "package"
         mods = mm.group("modifiers") or ""
         is_static = "static" in mods
         is_abstract = "abstract" in mods

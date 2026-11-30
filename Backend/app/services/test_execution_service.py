@@ -122,6 +122,7 @@ class TestExecutionService:
             class_coverage=cov.class_coverage if cov and cov.status == "measured" else None,
         )
         db.add(result)
+        project.status = "Completed" if result.execution_success else "Failed"
 
         # If JaCoCo measured coverage, persist to coverage_results
         if cov and cov.status == "measured":

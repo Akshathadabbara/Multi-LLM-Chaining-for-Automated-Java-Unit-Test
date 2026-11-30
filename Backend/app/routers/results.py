@@ -27,6 +27,7 @@ from app.models.coverage_result import CoverageResult
 from app.models.experiment import Experiment
 from app.models.experiment_metric import ExperimentMetric
 from app.models.experiment_run import ExperimentRun
+from app.models.project import Project
 from app.models.test_generation import TestGeneration
 from app.models.test_refinement import TestRefinement
 from app.models.test_result import TestResult
