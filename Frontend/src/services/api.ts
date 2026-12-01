@@ -158,7 +158,9 @@ async function request<T>(
   } catch (networkError) {
     const isTimeout = networkError instanceof Error && networkError.name === 'AbortError';
     const errorMsg = isTimeout
-      ? `Request timed out after ${Math.round(timeoutMs / 1000)}s. If your backend is hosted on Render free tier, it may be waking up from sleep. Please try again.`
+      ? timeoutMs >= 120000
+        ? `Operation timed out after ${Math.round(timeoutMs / 1000)}s while waiting for Maven / AI execution. Please check backend logs and try again.`
+        : `Request timed out after ${Math.round(timeoutMs / 1000)}s. If your backend is hosted on Render free tier, it may be waking up from sleep. Please try again.`
       : `Cannot reach API server at ${baseUrl}. Please verify the backend is online and CORS is configured.`;
     throw new ApiError(0, errorMsg, networkError);
   } finally {

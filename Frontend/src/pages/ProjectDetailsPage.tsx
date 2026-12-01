@@ -114,6 +114,8 @@ export const ProjectDetailsPage: React.FC = () => {
   const [executionResult, setExecutionResult] = useState<TestExecutionResult | null>(null);
   const [executionHistory, setExecutionHistory] = useState<TestExecutionResult[]>([]);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [executionProgress, setExecutionProgress] = useState<number>(0);
+  const [executionStage, setExecutionStage] = useState<string>('');
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [outputTab, setOutputTab] = useState<'summary' | 'console' | 'failures'>('summary');
   const [isOutputExpanded, setIsOutputExpanded] = useState(true);
@@ -525,8 +527,28 @@ export const ProjectDetailsPage: React.FC = () => {
     }
     setIsExecuting(true);
     setExecutionError(null);
+    setExecutionProgress(0);
+    setExecutionStage('Initializing isolated Maven workspace...');
+
+    const progressTimer = setInterval(() => {
+      setExecutionProgress((prev) => {
+        const next = prev < 25 ? prev + 5 : prev < 60 ? prev + 3 : prev < 94 ? prev + 1 : 94;
+        if (next < 25) {
+          setExecutionStage('Preparing pom.xml & Java 17 source files...');
+        } else if (next < 60) {
+          setExecutionStage('Compiling production & JUnit 5 test classes...');
+        } else {
+          setExecutionStage('Running Maven Surefire & JaCoCo coverage agent...');
+        }
+        return next;
+      });
+    }, 350);
+
     try {
       const res = await coverageApi.runTests(projectId, { generation_id: genId });
+      clearInterval(progressTimer);
+      setExecutionProgress(100);
+      setExecutionStage('Test execution & telemetry complete!');
       setExecutionResult(res);
       setExecutionHistory((prev) => [
         res,
@@ -542,11 +564,14 @@ export const ProjectDetailsPage: React.FC = () => {
       } catch {
         // Ok if not yet available
       }
+      await new Promise((r) => setTimeout(r, 450));
     } catch (err: unknown) {
+      clearInterval(progressTimer);
       console.error('Execution failed:', err);
       const msg = err instanceof Error ? err.message : 'Execution failed. Verify Java 17 and Maven installation.';
       setExecutionError(msg);
     } finally {
+      clearInterval(progressTimer);
       setIsExecuting(false);
     }
   };
@@ -2367,7 +2392,7 @@ public class Calculator {
                   {isExecuting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Running Tests...</span>
+                      <span>Running Tests... {executionProgress}%</span>
                     </>
                   ) : (
                     <>
@@ -2377,6 +2402,25 @@ public class Calculator {
                   )}
                 </button>
               </div>
+
+              {/* Live 0% - 100% Execution Progress Bar */}
+              {isExecuting && (
+                <div className="p-4 rounded-xl bg-slate-900/70 border border-cyan-800/50 space-y-2.5 shadow-md">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-cyan-300 flex items-center gap-2 font-semibold">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                      {executionStage || 'Running Maven test pipeline...'}
+                    </span>
+                    <span className="text-cyan-400 font-bold tabular-nums">{executionProgress}%</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 transition-all duration-300 ease-out"
+                      style={{ width: `${executionProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Execution Error Banner */}
               {executionError && (
@@ -2421,7 +2465,11 @@ public class Calculator {
                       executionResult.execution_success ? 'text-emerald-400' :
                         executionResult.status === 'compilation_failed' ? 'text-amber-400' : 'text-rose-400'
                     }`}>
-                    {!executionResult ? '--' : executionResult.status.toUpperCase()}
+                    {!executionResult
+                      ? '--'
+                      : executionResult.status === 'compilation_failed'
+                      ? 'COMPILE ERR'
+                      : executionResult.status.toUpperCase()}
                   </span>
                 </div>
 
@@ -2577,8 +2625,49 @@ public class Calculator {
                                 </table>
                               </div>
                             ) : (
-                              <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800 text-slate-400 text-xs font-mono">
-                                Execution status: <strong>{executionResult.status}</strong>. Time: {executionResult.execution_time_ms} ms.
+                              <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3 text-xs font-mono">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-slate-300">
+                                    Execution status:{' '}
+                                    <strong className={executionResult.execution_success ? 'text-emerald-400' : 'text-amber-400'}>
+                                      {executionResult.status}
+                                    </strong>
+                                  </span>
+                                  <span className="text-slate-400">
+                                    Time: <strong className="text-cyan-400">{executionResult.execution_time_ms} ms</strong>
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
+                                  <div>
+                                    <span className="text-slate-500">Tests: </span>
+                                    <span className="text-slate-200 font-semibold">
+                                      {executionResult.passed_tests ?? executionResult.tests_passed ?? 0}/
+                                      {executionResult.total_tests ?? executionResult.tests_total ?? 0} passed
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-500">Line Cov: </span>
+                                    <span className="text-cyan-400 font-semibold">
+                                      {executionResult.line_coverage != null ? `${executionResult.line_coverage.toFixed(1)}%` : '—'}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-500">Branch Cov: </span>
+                                    <span className="text-teal-400 font-semibold">
+                                      {executionResult.branch_coverage != null ? `${executionResult.branch_coverage.toFixed(1)}%` : '—'}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-500">Logs: </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setOutputTab('console')}
+                                      className="text-cyan-400 hover:underline cursor-pointer"
+                                    >
+                                      View Console Output
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
                             )}
                           </div>

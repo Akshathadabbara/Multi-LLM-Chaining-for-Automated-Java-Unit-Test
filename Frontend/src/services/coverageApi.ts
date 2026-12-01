@@ -2,7 +2,7 @@
  * coverageApi.ts — Test execution and coverage API client.
  */
 
-import { api, AI_TIMEOUT_MS } from './api';
+import { api } from './api';
 
 export interface ExecutionRequest {
   generation_id: string;
@@ -36,6 +36,8 @@ export interface TestExecutionResult {
   message?: string | null;
   error_message?: string | null;
   test_cases?: TestCaseResult[];
+  line_coverage?: number | null;
+  branch_coverage?: number | null;
   created_at?: string | null;
 
   // Backwards compatibility aliases
@@ -80,7 +82,7 @@ export interface MutationResult {
 
 export const coverageApi = {
   runTests(projectId: string, payload: ExecutionRequest): Promise<TestExecutionResult> {
-    return api.post<TestExecutionResult>(`/api/projects/${projectId}/run-tests`, payload, true, AI_TIMEOUT_MS);
+    return api.post<TestExecutionResult>(`/api/projects/${projectId}/run-tests`, payload, true, 300000);
   },
 
   listTestResults(projectId: string): Promise<TestExecutionResult[]> {
@@ -92,7 +94,7 @@ export const coverageApi = {
   },
 
   runCoverage(projectId: string, payload: CoverageRequest): Promise<CoverageResult> {
-    return api.post<CoverageResult>(`/api/projects/${projectId}/coverage`, payload, true, AI_TIMEOUT_MS);
+    return api.post<CoverageResult>(`/api/projects/${projectId}/coverage`, payload, true, 300000);
   },
 
   getLatestCoverage(projectId: string): Promise<CoverageResult | null> {
@@ -104,6 +106,6 @@ export const coverageApi = {
   },
 
   runMutationTest(projectId: string, payload: ExecutionRequest): Promise<MutationResult> {
-    return api.post<MutationResult>(`/api/projects/${projectId}/mutation-test`, payload, true, AI_TIMEOUT_MS);
+    return api.post<MutationResult>(`/api/projects/${projectId}/mutation-test`, payload, true, 300000);
   },
 };
