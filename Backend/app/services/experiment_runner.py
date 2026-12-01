@@ -120,7 +120,14 @@ class ExperimentRunner:
             return exp
 
         total_start = time.monotonic()
+        # Clear any previous run/metric rows before re-executing so Iteration History never duplicates
+        db.query(ExperimentMetric).filter(ExperimentMetric.experiment_id == exp.id).delete(synchronize_session=False)
+        db.query(ExperimentRun).filter(ExperimentRun.experiment_id == exp.id).delete(synchronize_session=False)
         exp.status = "running"
+        exp.line_coverage = None
+        exp.branch_coverage = None
+        exp.mutation_score = None
+        exp.error_message = None
         exp.started_at = datetime.now(timezone.utc)
         db.commit()
 
@@ -579,8 +586,8 @@ class ExperimentRunner:
                 line_coverage=iter_line_cov,
                 branch_coverage=iter_branch_cov,
                 instruction_coverage=ref_record.instruction_coverage if ref_record else None,
-                method_coverage=None,
-                class_coverage=None,
+                method_coverage=latest_tr.method_coverage if latest_tr else None,
+                class_coverage=latest_tr.class_coverage if latest_tr else None,
                 mutation_score=ref_mutation_score,
                 total_execution_time_ms=latest_tr.execution_time_ms if latest_tr else 0,
                 refinement_iterations=iter_num,

@@ -3362,7 +3362,12 @@ public class Calculator {
                           return (
                             <tr key={exp.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
                               <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                                {exp.name}
+                                <div>{exp.name}</div>
+                                {exp.status === 'failed' && exp.error_message && (
+                                  <div className="text-[10px] font-normal text-rose-500 dark:text-rose-400 mt-0.5 truncate max-w-xs" title={exp.error_message}>
+                                    {exp.error_message}
+                                  </div>
+                                )}
                               </td>
                               <td className="py-3 px-3">
                                 <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-cyan-50 dark:bg-slate-800 border border-cyan-200 dark:border-slate-700 text-cyan-700 dark:text-cyan-300 font-medium">
@@ -3391,7 +3396,11 @@ public class Calculator {
                                 {exp.branch_coverage != null ? `${exp.branch_coverage.toFixed(1)}%` : '—'}
                               </td>
                               <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
-                                {exp.execution_time_ms ? `${(exp.execution_time_ms / 1000).toFixed(1)}s` : '—'}
+                                {!exp.execution_time_ms
+                                  ? '—'
+                                  : exp.execution_time_ms < 1000
+                                  ? `${exp.execution_time_ms}ms`
+                                  : `${(exp.execution_time_ms / 1000).toFixed(1)}s`}
                               </td>
                               <td className="py-3 px-3 text-right">
                                 <div className="inline-flex items-center justify-end gap-2">
