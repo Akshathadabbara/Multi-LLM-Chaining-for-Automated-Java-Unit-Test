@@ -18,14 +18,14 @@ import { AppSidebar } from '../components/layout/AppSidebar';
 import { MobileSidebar } from '../components/layout/MobileSidebar';
 
 const CONFIG_LABELS: Record<string, { label: string; badge: string }> = {
-  gemini_only:           { label: 'Gemini Only',           badge: 'bg-blue-500/10 text-blue-400 border-blue-500/25' },
-  gemini:                { label: 'Gemini Only',           badge: 'bg-blue-500/10 text-blue-400 border-blue-500/25' },
-  openrouter_only:       { label: 'GPT-4o Only',           badge: 'bg-violet-500/10 text-violet-400 border-violet-500/25' },
-  openrouter:            { label: 'GPT-4o Only',           badge: 'bg-violet-500/10 text-violet-400 border-violet-500/25' },
-  agentrouter_only:      { label: 'AgentRouter Only',      badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
-  agentrouter:           { label: 'AgentRouter Only',      badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
-  gemini_to_openrouter:  { label: 'Gemini to GPT-4o',     badge: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25' },
-  gemini_to_gpt4o:       { label: 'Gemini to GPT-4o',     badge: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25' },
+  gemini_only: { label: 'Gemini Only', badge: 'bg-blue-500/10 text-blue-400 border-blue-500/25' },
+  gemini: { label: 'Gemini Only', badge: 'bg-blue-500/10 text-blue-400 border-blue-500/25' },
+  openrouter_only: { label: 'GPT-4o Only', badge: 'bg-violet-500/10 text-violet-400 border-violet-500/25' },
+  openrouter: { label: 'GPT-4o Only', badge: 'bg-violet-500/10 text-violet-400 border-violet-500/25' },
+  agentrouter_only: { label: 'AgentRouter Only', badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
+  agentrouter: { label: 'AgentRouter Only', badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
+  gemini_to_openrouter: { label: 'Gemini to GPT-4o', badge: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25' },
+  gemini_to_gpt4o: { label: 'Gemini to GPT-4o', badge: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25' },
   gemini_to_agentrouter: { label: 'Gemini to AgentRouter', badge: 'bg-teal-500/10 text-teal-400 border-teal-500/25' },
 };
 
@@ -33,16 +33,17 @@ const STATUS_CONFIG: Record<string, {
   icon: React.ComponentType<{ className?: string }>;
   badge: string; label: string; spin?: boolean;
 }> = {
-  pending:   { icon: Clock,         badge: 'bg-slate-500/10 text-slate-400 border-slate-500/25',       label: 'Pending' },
-  running:   { icon: Loader2,       badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25',       label: 'Running', spin: true },
-  completed: { icon: CheckCircle2,  badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25', label: 'Completed' },
-  failed:    { icon: XCircle,       badge: 'bg-rose-500/10 text-rose-400 border-rose-500/25',          label: 'Failed' },
-  cancelled: { icon: AlertTriangle, badge: 'bg-slate-500/10 text-slate-400 border-slate-500/25',       label: 'Cancelled' },
+  created: { icon: Clock, badge: 'bg-sky-500/10 text-sky-500 dark:text-sky-400 border-sky-500/25', label: 'Created' },
+  pending: { icon: Clock, badge: 'bg-slate-500/10 text-slate-400 border-slate-500/25', label: 'Pending' },
+  running: { icon: Loader2, badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25', label: 'Running', spin: true },
+  completed: { icon: CheckCircle2, badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25', label: 'Completed' },
+  failed: { icon: XCircle, badge: 'bg-rose-500/10 text-rose-400 border-rose-500/25', label: 'Failed' },
+  cancelled: { icon: AlertTriangle, badge: 'bg-slate-500/10 text-slate-400 border-slate-500/25', label: 'Cancelled' },
 };
 
 function fmtCoverage(v: number | null | undefined): string {
   if (v == null) return 'N/A';
-  return (v * 100).toFixed(1) + '%';
+  return v.toFixed(1) + '%';
 }
 function fmtDuration(ms: number): string {
   if (!ms) return 'N/A';
@@ -52,8 +53,8 @@ function fmtDuration(ms: number): string {
 }
 function fmtRelative(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
-  if (diff < 60000)    return 'just now';
-  if (diff < 3600000)  return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
   if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
@@ -64,7 +65,7 @@ function getStatus(key: string) {
   return STATUS_CONFIG[key] ?? STATUS_CONFIG.pending;
 }
 
-type FilterStatus   = 'all' | 'pending' | 'running' | 'completed' | 'failed';
+type FilterStatus = 'all' | 'created' | 'pending' | 'running' | 'completed' | 'failed';
 type FilterProvider = 'all' | 'gemini' | 'gpt4o' | 'agentrouter' | 'chained';
 interface KpiCardProps {
   label: string; value: string | number;
@@ -166,32 +167,32 @@ export function ExperimentsPage() {
   const matchesProvider = (e: ExperimentOut, f: FilterProvider): boolean => {
     if (f === 'all') return true;
     const cfg = e.configuration;
-    if (f === 'gemini')      return cfg === 'gemini_only' || cfg === 'gemini';
-    if (f === 'gpt4o')       return cfg === 'openrouter_only' || cfg === 'openrouter';
+    if (f === 'gemini') return cfg === 'gemini_only' || cfg === 'gemini';
+    if (f === 'gpt4o') return cfg === 'openrouter_only' || cfg === 'openrouter';
     if (f === 'agentrouter') return cfg === 'agentrouter_only' || cfg === 'agentrouter';
-    if (f === 'chained')     return cfg === 'gemini_to_openrouter' || cfg === 'gemini_to_gpt4o' || cfg === 'gemini_to_agentrouter';
+    if (f === 'chained') return cfg === 'gemini_to_openrouter' || cfg === 'gemini_to_gpt4o' || cfg === 'gemini_to_agentrouter';
     return true;
   };
 
   const filtered = experiments.filter(e => {
-    const statusOk   = filterStatus === 'all' || e.status === filterStatus;
+    const statusOk = filterStatus === 'all' || e.status === filterStatus;
     const providerOk = matchesProvider(e, filterProvider);
     const q = searchQuery.trim().toLowerCase();
-    const searchOk   = !q || e.name.toLowerCase().includes(q) || (e.description ?? '').toLowerCase().includes(q);
+    const searchOk = !q || e.name.toLowerCase().includes(q) || (e.description ?? '').toLowerCase().includes(q);
     return statusOk && providerOk && searchOk;
   });
 
-  const completed  = experiments.filter(e => e.status === 'completed');
-  const avgLine    = completed.length ? completed.reduce((s, e) => s + (e.line_coverage   ?? 0), 0) / completed.length : null;
-  const avgBranch  = completed.length ? completed.reduce((s, e) => s + (e.branch_coverage ?? 0), 0) / completed.length : null;
+  const completed = experiments.filter(e => e.status === 'completed');
+  const avgLine = completed.length ? completed.reduce((s, e) => s + (e.line_coverage ?? 0), 0) / completed.length : null;
+  const avgBranch = completed.length ? completed.reduce((s, e) => s + (e.branch_coverage ?? 0), 0) / completed.length : null;
   const clearFilters = () => { setFilterStatus('all'); setFilterProvider('all'); setSearchQuery(''); };
-  const statusFilters: FilterStatus[]   = ['all','pending','running','completed','failed'];
+  const statusFilters: FilterStatus[] = ['all', 'created', 'pending', 'running', 'completed', 'failed'];
   const providerFilters: { key: FilterProvider; label: string }[] = [
-    { key: 'all',         label: 'All' },
-    { key: 'gemini',      label: 'Gemini' },
-    { key: 'gpt4o',       label: 'GPT-4o' },
+    { key: 'all', label: 'All' },
+    { key: 'gemini', label: 'Gemini' },
+    { key: 'gpt4o', label: 'GPT-4o' },
     { key: 'agentrouter', label: 'AgentRouter' },
-    { key: 'chained',     label: 'Chained' },
+    { key: 'chained', label: 'Chained' },
   ];
 
   return (
@@ -200,11 +201,11 @@ export function ExperimentsPage() {
       <AppHeader isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebarCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-        onOpenPlaceholder={() => {}} />
+        onOpenPlaceholder={() => { }} />
       <MobileSidebar isOpen={isMobileSidebarOpen}
-        onClose={() => setIsMobileSidebarOpen(false)} onOpenPlaceholder={() => {}} />
+        onClose={() => setIsMobileSidebarOpen(false)} onOpenPlaceholder={() => { }} />
       <div className="flex-1 flex relative z-10">
-        <AppSidebar isCollapsed={isSidebarCollapsed} onOpenPlaceholder={() => {}} />
+        <AppSidebar isCollapsed={isSidebarCollapsed} onOpenPlaceholder={() => { }} />
         <main id="main-content" className="flex-1 overflow-y-auto">
           <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 py-6 space-y-5">
 
@@ -245,10 +246,10 @@ export function ExperimentsPage() {
               <KpiCard label="Completed" value={loading ? '—' : completed.length}
                 icon={CheckCircle2} iconBg="bg-emerald-500/10" iconColor="text-emerald-500" loading={loading} />
               <KpiCard label="Avg Line Coverage"
-                value={loading ? '—' : avgLine != null ? (avgLine * 100).toFixed(1) + '%' : 'N/A'}
+                value={loading ? '—' : avgLine != null ? avgLine.toFixed(1) + '%' : 'N/A'}
                 icon={BarChart2} iconBg="bg-blue-500/10" iconColor="text-blue-500" loading={loading} />
               <KpiCard label="Avg Branch Coverage"
-                value={loading ? '—' : avgBranch != null ? (avgBranch * 100).toFixed(1) + '%' : 'N/A'}
+                value={loading ? '—' : avgBranch != null ? avgBranch.toFixed(1) + '%' : 'N/A'}
                 icon={TrendingUp} iconBg="bg-violet-500/10" iconColor="text-violet-500" loading={loading} />
             </div>
             {/* FILTER TOOLBAR */}
@@ -305,12 +306,12 @@ export function ExperimentsPage() {
                   <table className="w-full text-sm" aria-label="Loading experiments">
                     <thead>
                       <tr className="border-b border-slate-100 dark:border-slate-800/60 bg-slate-50 dark:bg-slate-900/40">
-                        {['Experiment','Configuration','Status','Line Cov.','Branch Cov.','Duration','Created',''].map((h,i) => (
+                        {['Experiment', 'Configuration', 'Status', 'Line Cov.', 'Branch Cov.', 'Duration', 'Created', ''].map((h, i) => (
                           <th key={i} className={`px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-slate-400 ${i >= 3 ? 'text-right' : 'text-left'}`}>{h}</th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody>{[1,2,3,4].map(i => <SkeletonRow key={i} />)}</tbody>
+                    <tbody>{[1, 2, 3, 4].map(i => <SkeletonRow key={i} />)}</tbody>
                   </table>
                 </div>
               </div>
@@ -383,7 +384,7 @@ export function ExperimentsPage() {
                   <table className="w-full text-sm" aria-label="Experiments table">
                     <thead>
                       <tr className="border-b border-slate-100 dark:border-slate-800/60">
-                        {['Experiment','Configuration','Status','Line Cov.','Branch Cov.','Duration','Created',''].map((h,i) => (
+                        {['Experiment', 'Configuration', 'Status', 'Line Cov.', 'Branch Cov.', 'Duration', 'Created', ''].map((h, i) => (
                           <th key={i} className={`px-4 py-3 ${i >= 3 ? 'text-right' : 'text-left'}`}>
                             {h ? <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{h}</span> : null}
                           </th>
@@ -394,14 +395,14 @@ export function ExperimentsPage() {
                       {filtered.map(exp => {
                         const isSel = selectedIds.has(exp.id);
                         const lcColor = exp.line_coverage != null
-                          ? exp.line_coverage >= 0.8 ? 'text-emerald-600 dark:text-emerald-400'
-                            : exp.line_coverage >= 0.5 ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-rose-600 dark:text-rose-400'
+                          ? exp.line_coverage >= 80 ? 'text-emerald-600 dark:text-emerald-400'
+                            : exp.line_coverage >= 50 ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-rose-600 dark:text-rose-400'
                           : 'text-slate-400 dark:text-slate-500';
                         const bcColor = exp.branch_coverage != null
-                          ? exp.branch_coverage >= 0.8 ? 'text-emerald-600 dark:text-emerald-400'
-                            : exp.branch_coverage >= 0.5 ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-rose-600 dark:text-rose-400'
+                          ? exp.branch_coverage >= 80 ? 'text-emerald-600 dark:text-emerald-400'
+                            : exp.branch_coverage >= 50 ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-rose-600 dark:text-rose-400'
                           : 'text-slate-400 dark:text-slate-500';
                         return (
                           <tr key={exp.id} className={`group transition-colors ${isSel ? 'bg-cyan-50/60 dark:bg-cyan-950/20' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30'}`}>

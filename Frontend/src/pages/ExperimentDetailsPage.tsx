@@ -10,7 +10,7 @@
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   FlaskConical,
   ArrowLeft,
@@ -43,7 +43,7 @@ import { MobileSidebar } from '../components/layout/MobileSidebar';
 
 function fmtPct(v: number | null | undefined): string {
   if (v == null) return '—';
-  return `${(v * 100).toFixed(1)}%`;
+  return `${v.toFixed(1)}%`;
 }
 
 function fmtMs(ms: number): string {
@@ -85,6 +85,7 @@ const CONFIG_COLOR: Record<string, string> = {
 };
 
 const STATUS_COLOR: Record<string, string> = {
+  created: 'text-sky-400',
   pending: 'text-slate-400',
   running: 'text-amber-400',
   completed: 'text-emerald-400',
@@ -142,15 +143,14 @@ function PipelineProgress({
         return (
           <React.Fragment key={stage.id}>
             <div
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono transition-all ${
-                isFailed
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono transition-all ${isFailed
                   ? 'bg-rose-950/40 text-rose-400 border border-rose-800/60'
                   : done
-                  ? 'bg-emerald-950/30 text-emerald-400 border border-emerald-800/40'
-                  : active
-                  ? 'bg-amber-950/40 text-amber-300 border border-amber-800/60 animate-pulse'
-                  : 'bg-[#070b12] text-slate-600 border border-slate-800/40'
-              }`}
+                    ? 'bg-emerald-950/30 text-emerald-400 border border-emerald-800/40'
+                    : active
+                      ? 'bg-amber-950/40 text-amber-300 border border-amber-800/60 animate-pulse'
+                      : 'bg-[#070b12] text-slate-600 border border-slate-800/40'
+                }`}
             >
               {isFailed ? (
                 <XCircle className="w-2.5 h-2.5" />
@@ -298,6 +298,7 @@ function RunRow({ run, index }: { run: ExperimentRunOut; index: number }) {
 
 export function ExperimentDetailsPage() {
   const { experimentId } = useParams<{ experimentId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -313,6 +314,7 @@ export function ExperimentDetailsPage() {
   const [stageIndex, setStageIndex] = useState(0);
   const [stageFailed, setStageFailed] = useState(false);
   const stageIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoStartedRef = useRef(false);
 
   const load = useCallback(async (quiet = false) => {
     if (!experimentId) return;
@@ -346,7 +348,7 @@ export function ExperimentDetailsPage() {
     return STAGES_CHAINED;
   };
 
-  const handleRun = async () => {
+  const handleRun = useCallback(async () => {
     if (!experiment) return;
     setRunning(true);
     setRunError(null);
@@ -378,7 +380,24 @@ export function ExperimentDetailsPage() {
     } finally {
       setRunning(false);
     }
-  };
+  }, [experiment, load]);
+
+  // Auto-run if navigated here with ?autorun=1 and experiment is not started yet
+  useEffect(() => {
+    if (
+      experiment &&
+      !autoStartedRef.current &&
+      searchParams.get('autorun') === '1' &&
+      (experiment.status === 'created' || experiment.status === 'pending') &&
+      !running
+    ) {
+      autoStartedRef.current = true;
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('autorun');
+      setSearchParams(nextParams, { replace: true });
+      handleRun();
+    }
+  }, [experiment, searchParams, setSearchParams, running, handleRun]);
 
   // ── Derived UI state ─────────────────────────────────────────────────────
 
@@ -420,11 +439,15 @@ export function ExperimentDetailsPage() {
     cfg.includes('chain') || cfg === 'gemini_to_openrouter' || cfg === 'gemini_to_gpt4o'
       ? GitMerge
       : cfg.includes('openrouter') || cfg === 'openrouter'
-      ? Zap
-      : Cpu;
+        ? Zap
+        : Cpu;
 
   const latestMetric = experiment.metrics?.[experiment.metrics.length - 1];
-  const isRunnable = experiment.status === 'pending' || experiment.status === 'failed' || experiment.status === 'cancelled';
+  const isRunnable =
+    experiment.status === 'created' ||
+    experiment.status === 'pending' ||
+    experiment.status === 'failed' ||
+    experiment.status === 'cancelled';
   const isRunning = experiment.status === 'running' || running;
 
   return (
@@ -438,14 +461,14 @@ export function ExperimentDetailsPage() {
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebarCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-        onOpenPlaceholder={() => {}}
+        onOpenPlaceholder={() => { }}
       />
 
       {/* Mobile Drawer */}
       <MobileSidebar
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
-        onOpenPlaceholder={() => {}}
+        onOpenPlaceholder={() => { }}
       />
 
       {/* Main Workspace Frame */}
@@ -453,7 +476,7 @@ export function ExperimentDetailsPage() {
         {/* Desktop Sidebar */}
         <AppSidebar
           isCollapsed={isSidebarCollapsed}
-          onOpenPlaceholder={() => {}}
+          onOpenPlaceholder={() => { }}
         />
 
         {/* Main Content Area */}
@@ -490,213 +513,213 @@ export function ExperimentDetailsPage() {
                 </div>
               </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => load(true)}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-all"
-              title="Refresh"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-            {(isRunnable || isRunning) && (
-              <button
-                type="button"
-                id="run-experiment-btn"
-                onClick={handleRun}
-                disabled={running || isRunning}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {running || isRunning ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Running…
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5" />
-                    Run Experiment
-                  </>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => load(true)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-all"
+                  title="Refresh"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+                {(isRunnable || isRunning) && (
+                  <button
+                    type="button"
+                    id="run-experiment-btn"
+                    onClick={handleRun}
+                    disabled={running || isRunning}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {running || isRunning ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Running…
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" />
+                        Run Experiment
+                      </>
+                    )}
+                  </button>
                 )}
-              </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            {/* Run in-progress stage bar */}
+            {(running || isRunning) && (
+              <div className="bg-[#090d16] border border-amber-800/40 rounded-2xl p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
+                  <span className="text-sm font-medium text-amber-300">Experiment Executing…</span>
+                  <span className="text-xs text-slate-500">Maven + JUnit + JaCoCo running in sandbox</span>
+                </div>
+                <PipelineProgress stages={stages} currentStageIndex={stageIndex} failed={stageFailed} />
+              </div>
             )}
-          </div>
-        </div>
-      </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+            {/* Run error */}
+            {runError && (
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-950/30 border border-rose-800/60 text-sm text-rose-300">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium">Execution Failed</p>
+                  <p className="text-xs text-rose-400 mt-0.5">{runError}</p>
+                </div>
+              </div>
+            )}
 
-        {/* Run in-progress stage bar */}
-        {(running || isRunning) && (
-          <div className="bg-[#090d16] border border-amber-800/40 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
-              <span className="text-sm font-medium text-amber-300">Experiment Executing…</span>
-              <span className="text-xs text-slate-500">Maven + JUnit + JaCoCo running in sandbox</span>
-            </div>
-            <PipelineProgress stages={stages} currentStageIndex={stageIndex} failed={stageFailed} />
-          </div>
-        )}
+            {/* Completed pipeline visualization */}
+            {experiment.status === 'completed' && (
+              <div className="bg-[#090d16] border border-emerald-800/40 rounded-2xl p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span className="text-sm font-medium text-emerald-300">Execution Completed</span>
+                  {experiment.completed_at && (
+                    <span className="text-xs text-slate-500 ml-auto">{fmtDate(experiment.completed_at)}</span>
+                  )}
+                </div>
+                <PipelineProgress stages={stages} currentStageIndex={stages.length} failed={false} />
+              </div>
+            )}
 
-        {/* Run error */}
-        {runError && (
-          <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-950/30 border border-rose-800/60 text-sm text-rose-300">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-medium">Execution Failed</p>
-              <p className="text-xs text-rose-400 mt-0.5">{runError}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Completed pipeline visualization */}
-        {experiment.status === 'completed' && (
-          <div className="bg-[#090d16] border border-emerald-800/40 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span className="text-sm font-medium text-emerald-300">Execution Completed</span>
-              {experiment.completed_at && (
-                <span className="text-xs text-slate-500 ml-auto">{fmtDate(experiment.completed_at)}</span>
+            {/* Experiment info cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Configuration</span>
+                <div className="flex items-center gap-2">
+                  <CfgIcon className="w-4 h-4 text-cyan-400" />
+                  <span className="text-sm font-medium text-slate-200">{cfgLabel}</span>
+                </div>
+              </div>
+              <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Initial LLM</span>
+                <span className="text-sm font-mono text-slate-200">{experiment.initial_model}</span>
+              </div>
+              {experiment.refinement_model && (
+                <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Refinement LLM</span>
+                  <span className="text-sm font-mono text-slate-200">{experiment.refinement_model}</span>
+                </div>
               )}
-            </div>
-            <PipelineProgress stages={stages} currentStageIndex={stages.length} failed={false} />
-          </div>
-        )}
-
-        {/* Experiment info cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Configuration</span>
-            <div className="flex items-center gap-2">
-              <CfgIcon className="w-4 h-4 text-cyan-400" />
-              <span className="text-sm font-medium text-slate-200">{cfgLabel}</span>
-            </div>
-          </div>
-          <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Initial LLM</span>
-            <span className="text-sm font-mono text-slate-200">{experiment.initial_model}</span>
-          </div>
-          {experiment.refinement_model && (
-            <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Refinement LLM</span>
-              <span className="text-sm font-mono text-slate-200">{experiment.refinement_model}</span>
-            </div>
-          )}
-          <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Max Iterations</span>
-            <span className="text-2xl font-bold font-mono text-cyan-300">{experiment.max_iterations}</span>
-          </div>
-          <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Total Duration</span>
-            <span className="text-2xl font-bold font-mono text-amber-300">{fmtMs(experiment.execution_time_ms)}</span>
-          </div>
-        </div>
-
-        {/* Final metrics summary (if completed) */}
-        {experiment.status === 'completed' && latestMetric && (
-          <section>
-            <h2 className="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-cyan-400" />
-              Final Metrics
-            </h2>
-            <div className="bg-[#090d16] border border-slate-800/80 rounded-2xl p-5">
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-                <MetricChip label="Line Coverage" value={fmtPct(experiment.line_coverage)} color="text-cyan-300" />
-                <MetricChip label="Branch Coverage" value={fmtPct(experiment.branch_coverage)} color="text-violet-300" />
-                <MetricChip label="Instr Coverage" value={fmtPct(latestMetric.instruction_coverage)} color="text-indigo-300" />
-                <MetricChip label="Method Coverage" value={fmtPct(latestMetric.method_coverage)} color="text-emerald-300" />
-                <MetricChip
-                  label="Tests Passed"
-                  value={`${latestMetric.passed_tests}/${latestMetric.total_tests}`}
-                  color={latestMetric.failed_tests > 0 ? 'text-amber-300' : 'text-emerald-300'}
-                />
-                <MetricChip label="Refinements" value={String(latestMetric.refinement_iterations)} color="text-slate-300" />
+              <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Max Iterations</span>
+                <span className="text-2xl font-bold font-mono text-cyan-300">{experiment.max_iterations}</span>
               </div>
-
-              {/* Factual note */}
-              <div className="mt-4 pt-4 border-t border-slate-800/60 flex items-start gap-2 text-xs text-slate-400">
-                <Info className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                All metrics are captured from actual Maven, JUnit, and JaCoCo execution.
-                No values are fabricated or estimated. AI assists test generation;
-                all measurements are from real sandbox execution.
+              <div className="bg-[#090d16] border border-slate-800/80 rounded-xl p-4">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-2">Total Duration</span>
+                <span className="text-2xl font-bold font-mono text-amber-300">{fmtMs(experiment.execution_time_ms)}</span>
               </div>
             </div>
-          </section>
-        )}
 
-        {/* Iteration history */}
-        {experiment.runs.length > 0 && (
-          <section>
-            <h2 className="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
-              <FlaskConical className="w-4 h-4 text-cyan-400" />
-              Iteration History
-              <span className="text-[10px] font-mono text-slate-500">
-                ({experiment.runs.length} iteration{experiment.runs.length !== 1 ? 's' : ''})
-              </span>
-            </h2>
-            <div className="space-y-2">
-              {experiment.runs.map((run, i) => (
-                <RunRow key={run.id} run={run} index={i} />
-              ))}
+            {/* Final metrics summary (if completed) */}
+            {experiment.status === 'completed' && latestMetric && (
+              <section>
+                <h2 className="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-cyan-400" />
+                  Final Metrics
+                </h2>
+                <div className="bg-[#090d16] border border-slate-800/80 rounded-2xl p-5">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                    <MetricChip label="Line Coverage" value={fmtPct(experiment.line_coverage)} color="text-cyan-300" />
+                    <MetricChip label="Branch Coverage" value={fmtPct(experiment.branch_coverage)} color="text-violet-300" />
+                    <MetricChip label="Instr Coverage" value={fmtPct(latestMetric.instruction_coverage)} color="text-indigo-300" />
+                    <MetricChip label="Method Coverage" value={fmtPct(latestMetric.method_coverage)} color="text-emerald-300" />
+                    <MetricChip
+                      label="Tests Passed"
+                      value={`${latestMetric.passed_tests}/${latestMetric.total_tests}`}
+                      color={latestMetric.failed_tests > 0 ? 'text-amber-300' : 'text-emerald-300'}
+                    />
+                    <MetricChip label="Refinements" value={String(latestMetric.refinement_iterations)} color="text-slate-300" />
+                  </div>
+
+                  {/* Factual note */}
+                  <div className="mt-4 pt-4 border-t border-slate-800/60 flex items-start gap-2 text-xs text-slate-400">
+                    <Info className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                    All metrics are captured from actual Maven, JUnit, and JaCoCo execution.
+                    No values are fabricated or estimated. AI assists test generation;
+                    all measurements are from real sandbox execution.
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Iteration history */}
+            {experiment.runs.length > 0 && (
+              <section>
+                <h2 className="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4 text-cyan-400" />
+                  Iteration History
+                  <span className="text-[10px] font-mono text-slate-500">
+                    ({experiment.runs.length} iteration{experiment.runs.length !== 1 ? 's' : ''})
+                  </span>
+                </h2>
+                <div className="space-y-2">
+                  {experiment.runs.map((run, i) => (
+                    <RunRow key={run.id} run={run} index={i} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Error details */}
+            {experiment.error_message && (
+              <div className="bg-rose-950/20 border border-rose-800/40 rounded-2xl p-5">
+                <h3 className="text-sm font-semibold text-rose-300 mb-2 flex items-center gap-2">
+                  <XCircle className="w-4 h-4" />
+                  Error Details
+                </h3>
+                <pre className="text-xs text-rose-400 font-mono whitespace-pre-wrap break-words">
+                  {experiment.error_message}
+                </pre>
+              </div>
+            )}
+
+            {/* Ready state — run prompt */}
+            {(experiment.status === 'created' || experiment.status === 'pending') && !running && (
+              <div className="flex flex-col items-center justify-center py-12 gap-5 text-center">
+                <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800/80">
+                  <FlaskConical className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-slate-300">Experiment Ready</p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Click <span className="text-emerald-300 font-medium">Run Experiment</span> to start
+                    the {cfgLabel} pipeline. Maven, JUnit, and JaCoCo will execute in the sandbox
+                    and report real measurements.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="run-experiment-center-btn"
+                  onClick={handleRun}
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/60 transition-all"
+                >
+                  <Play className="w-4 h-4" />
+                  Run Experiment
+                </button>
+              </div>
+            )}
+
+            {/* Description */}
+            {experiment.description && (
+              <div className="bg-[#090d16] border border-slate-800/60 rounded-xl p-4 text-xs text-slate-400 leading-relaxed">
+                <span className="text-slate-500 font-mono uppercase text-[10px] tracking-wider block mb-1">Description</span>
+                {experiment.description}
+              </div>
+            )}
+
+            {/* Metadata footer */}
+            <div className="pt-4 border-t border-slate-800/60 flex flex-wrap gap-4 text-[10px] text-slate-500 font-mono">
+              <span>ID: {experiment.id}</span>
+              <span>Created: {fmtDate(experiment.created_at)}</span>
+              {experiment.started_at && <span>Started: {fmtDate(experiment.started_at)}</span>}
+              {experiment.completed_at && <span>Completed: {fmtDate(experiment.completed_at)}</span>}
+              <span>Framework: {experiment.framework}</span>
+              <span>Build: {experiment.build_tool}</span>
             </div>
-          </section>
-        )}
-
-        {/* Error details */}
-        {experiment.error_message && (
-          <div className="bg-rose-950/20 border border-rose-800/40 rounded-2xl p-5">
-            <h3 className="text-sm font-semibold text-rose-300 mb-2 flex items-center gap-2">
-              <XCircle className="w-4 h-4" />
-              Error Details
-            </h3>
-            <pre className="text-xs text-rose-400 font-mono whitespace-pre-wrap break-words">
-              {experiment.error_message}
-            </pre>
           </div>
-        )}
-
-        {/* Pending state — run prompt */}
-        {experiment.status === 'pending' && !running && (
-          <div className="flex flex-col items-center justify-center py-12 gap-5 text-center">
-            <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800/80">
-              <FlaskConical className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-              <p className="text-sm font-medium text-slate-300">Experiment Ready</p>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                Click <span className="text-emerald-300 font-medium">Run Experiment</span> to start
-                the {cfgLabel} pipeline. Maven, JUnit, and JaCoCo will execute in the sandbox
-                and report real measurements.
-              </p>
-            </div>
-            <button
-              type="button"
-              id="run-experiment-center-btn"
-              onClick={handleRun}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/60 transition-all"
-            >
-              <Play className="w-4 h-4" />
-              Run Experiment
-            </button>
-          </div>
-        )}
-
-        {/* Description */}
-        {experiment.description && (
-          <div className="bg-[#090d16] border border-slate-800/60 rounded-xl p-4 text-xs text-slate-400 leading-relaxed">
-            <span className="text-slate-500 font-mono uppercase text-[10px] tracking-wider block mb-1">Description</span>
-            {experiment.description}
-          </div>
-        )}
-
-        {/* Metadata footer */}
-        <div className="pt-4 border-t border-slate-800/60 flex flex-wrap gap-4 text-[10px] text-slate-500 font-mono">
-          <span>ID: {experiment.id}</span>
-          <span>Created: {fmtDate(experiment.created_at)}</span>
-          {experiment.started_at && <span>Started: {fmtDate(experiment.started_at)}</span>}
-          {experiment.completed_at && <span>Completed: {fmtDate(experiment.completed_at)}</span>}
-          <span>Framework: {experiment.framework}</span>
-          <span>Build: {experiment.build_tool}</span>
-        </div>
-        </div>
         </main>
       </div>
     </div>

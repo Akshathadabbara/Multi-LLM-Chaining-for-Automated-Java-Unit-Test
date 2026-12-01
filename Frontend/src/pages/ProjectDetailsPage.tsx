@@ -155,6 +155,7 @@ export const ProjectDetailsPage: React.FC = () => {
   const [selectedExpConfig, setSelectedExpConfig] = useState<ExperimentConfiguration>('gemini_to_openrouter');
   const [expIterations, setExpIterations] = useState<number>(3);
   const [isCreatingExperiment, setIsCreatingExperiment] = useState<boolean>(false);
+  const [runningExperimentId, setRunningExperimentId] = useState<string | null>(null);
   const [experimentError, setExperimentError] = useState<string | null>(null);
   const [showNewExperimentForm, setShowNewExperimentForm] = useState<boolean>(false);
 
@@ -685,8 +686,8 @@ export const ProjectDetailsPage: React.FC = () => {
       refinementProvider === 'gemini'
         ? 'Google Gemini (2.5 Flash)'
         : refinementProvider === 'agentrouter'
-        ? 'AgentRouter (gpt-4o)'
-        : 'OpenRouter (GPT-4o)';
+          ? 'AgentRouter (gpt-4o)'
+          : 'OpenRouter (GPT-4o)';
     setRefinementStatusText(`Generating refinement with ${providerLabel}...`);
 
     const step1 = setTimeout(() => setRefinementStatusText('Running Maven compile...'), 3500);
@@ -701,8 +702,8 @@ export const ProjectDetailsPage: React.FC = () => {
           refinementProvider === 'gemini'
             ? 'gemini-2.5-flash-lite'
             : refinementProvider === 'agentrouter'
-            ? 'gpt-4o'
-            : 'openai/gpt-4o',
+              ? 'gpt-4o'
+              : 'openai/gpt-4o',
         provider: refinementProvider,
       });
 
@@ -768,26 +769,26 @@ export const ProjectDetailsPage: React.FC = () => {
           selectedExpConfig === 'openrouter_only'
             ? 'openrouter'
             : selectedExpConfig === 'agentrouter_only'
-            ? 'agentrouter'
-            : 'gemini',
+              ? 'agentrouter'
+              : 'gemini',
         initial_model:
           selectedExpConfig === 'openrouter_only'
             ? 'openai/gpt-4o'
             : selectedExpConfig === 'agentrouter_only'
-            ? 'gpt-4o'
-            : 'gemini-2.5-flash-lite',
+              ? 'gpt-4o'
+              : 'gemini-2.5-flash-lite',
         refinement_provider:
           selectedExpConfig === 'gemini_to_agentrouter'
             ? 'agentrouter'
             : selectedExpConfig === 'gemini_to_openrouter'
-            ? 'openrouter'
-            : undefined,
+              ? 'openrouter'
+              : undefined,
         refinement_model:
           selectedExpConfig === 'gemini_to_agentrouter'
             ? 'gpt-4o'
             : selectedExpConfig === 'gemini_to_openrouter'
-            ? 'openai/gpt-4o'
-            : undefined,
+              ? 'openai/gpt-4o'
+              : undefined,
         max_iterations:
           selectedExpConfig === 'gemini_to_openrouter' || selectedExpConfig === 'gemini_to_agentrouter'
             ? expIterations
@@ -795,20 +796,38 @@ export const ProjectDetailsPage: React.FC = () => {
         framework: 'junit5',
       });
 
-      // Refresh list and navigate to experiment details to run/view live benchmark
+      // Refresh list and navigate to experiment details to auto-run live benchmark
       try {
         const updated = await experimentApi.list(projectId);
         setProjectExperiments(updated);
       } catch {
         // Ok
       }
-      navigate(`/experiments/${exp.id}`);
+      navigate(`/experiments/${exp.id}?autorun=1`);
     } catch (err: unknown) {
       console.error('Failed to create experiment:', err);
       const msg = err instanceof Error ? err.message : 'Failed to configure benchmark experiment.';
       setExperimentError(msg);
     } finally {
       setIsCreatingExperiment(false);
+    }
+  };
+
+  const handleRunProjectExperiment = async (expId: string) => {
+    if (!projectId) return;
+    setRunningExperimentId(expId);
+    setExperimentError(null);
+    try {
+      await experimentApi.run(expId);
+      const updated = await experimentApi.list(projectId);
+      setProjectExperiments(updated);
+      await loadProjectData();
+    } catch (err: unknown) {
+      console.error('Failed to run experiment:', err);
+      const msg = err instanceof Error ? err.message : 'Failed to execute benchmark experiment.';
+      setExperimentError(msg);
+    } finally {
+      setRunningExperimentId(null);
     }
   };
 
@@ -901,19 +920,19 @@ public class Calculator {
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebarCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-        onOpenPlaceholder={() => {}}
+        onOpenPlaceholder={() => { }}
       />
 
       <MobileSidebar
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
-        onOpenPlaceholder={() => {}}
+        onOpenPlaceholder={() => { }}
       />
 
       <div className="flex-1 flex relative z-10">
         <AppSidebar
           isCollapsed={isSidebarCollapsed}
-          onOpenPlaceholder={() => {}}
+          onOpenPlaceholder={() => { }}
         />
 
         <main
@@ -1042,21 +1061,19 @@ public class Calculator {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as TabType)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-medium transition-all duration-200 whitespace-nowrap cursor-pointer ${
-                    isActive
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-medium transition-all duration-200 whitespace-nowrap cursor-pointer ${isActive
                       ? 'bg-white dark:bg-gradient-to-r dark:from-cyan-500/20 dark:via-cyan-500/25 dark:to-teal-500/20 text-cyan-800 dark:text-cyan-300 border border-cyan-400/60 shadow-sm shadow-cyan-950/20 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/50 border border-transparent'
-                  }`}
+                    }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-cyan-600 dark:text-cyan-400 animate-pulse' : 'text-slate-400 dark:text-slate-500'}`} />
                   <span>{tab.label}</span>
                   {tab.count !== null && tab.count !== undefined && (
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                        isActive
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive
                           ? 'bg-cyan-50 dark:bg-cyan-400/20 text-cyan-700 dark:text-cyan-200 border border-cyan-200 dark:border-cyan-400/40'
                           : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                      }`}
+                        }`}
                     >
                       {tab.count}
                     </span>
@@ -1231,9 +1248,8 @@ public class Calculator {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`rounded-2xl border transition-colors bg-[#090d16] p-5 space-y-4 shadow-xl shadow-black/20 ${
-                  isDragging ? 'border-cyan-400 border-dashed bg-cyan-950/20' : 'border-slate-800/90'
-                }`}
+                className={`rounded-2xl border transition-colors bg-[#090d16] p-5 space-y-4 shadow-xl shadow-black/20 ${isDragging ? 'border-cyan-400 border-dashed bg-cyan-950/20' : 'border-slate-800/90'
+                  }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
                   <div>
@@ -1304,17 +1320,15 @@ public class Calculator {
                             <tr
                               key={src.id}
                               onClick={() => handleSelectSource(src.id)}
-                              className={`cursor-pointer transition-colors ${
-                                isSelected
+                              className={`cursor-pointer transition-colors ${isSelected
                                   ? 'bg-cyan-50 dark:bg-cyan-950/25 text-cyan-800 dark:text-cyan-200 border-l-2 border-l-cyan-600 dark:border-l-cyan-400 font-medium'
                                   : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 border-l-2 border-l-transparent text-slate-700 dark:text-slate-300'
-                              }`}
+                                }`}
                             >
                               <td className="py-2.5 px-3.5 flex items-center gap-2">
                                 <FileCode2
-                                  className={`w-4 h-4 shrink-0 ${
-                                    isSelected ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500'
-                                  }`}
+                                  className={`w-4 h-4 shrink-0 ${isSelected ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500'
+                                    }`}
                                 />
                                 <span className={isSelected ? 'text-cyan-900 dark:text-cyan-200 font-semibold' : 'text-slate-800 dark:text-slate-200'}>
                                   {src.file_name}
@@ -1655,13 +1669,12 @@ public class Calculator {
                   {/* Step 2: Analyze */}
                   <div
                     onClick={!hasAnalysis && selectedSource ? handleRunAnalysis : undefined}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors ${
-                      hasAnalysis
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors ${hasAnalysis
                         ? 'bg-slate-900/60 border-slate-800 text-slate-200'
                         : selectedSource
-                        ? 'bg-cyan-950/30 border-cyan-500/60 text-cyan-200 cursor-pointer hover:bg-cyan-950/50'
-                        : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
-                    }`}
+                          ? 'bg-cyan-950/30 border-cyan-500/60 text-cyan-200 cursor-pointer hover:bg-cyan-950/50'
+                          : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
+                      }`}
                   >
                     {hasAnalysis ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1679,13 +1692,12 @@ public class Calculator {
                   {/* Step 3: Generate */}
                   <div
                     onClick={() => setActiveTab('generation')}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${
-                      generationsHistory.length > 0
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${generationsHistory.length > 0
                         ? 'bg-slate-900/60 border-slate-800 text-slate-200'
                         : hasAnalysis
-                        ? 'bg-cyan-950/30 border-cyan-500/60 text-cyan-200 hover:bg-cyan-950/50'
-                        : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
-                    }`}
+                          ? 'bg-cyan-950/30 border-cyan-500/60 text-cyan-200 hover:bg-cyan-950/50'
+                          : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
+                      }`}
                   >
                     {generationsHistory.length > 0 ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1701,11 +1713,10 @@ public class Calculator {
                   {/* Step 4: Execution */}
                   <div
                     onClick={() => setActiveTab('execution')}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${
-                      executionHistory.length > 0
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${executionHistory.length > 0
                         ? 'bg-slate-900/60 border-slate-800 text-slate-200'
                         : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
-                    }`}
+                      }`}
                   >
                     {executionHistory.length > 0 ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1721,11 +1732,10 @@ public class Calculator {
                   {/* Step 5: Coverage */}
                   <div
                     onClick={() => setActiveTab('coverage')}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${
-                      coverageResult
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${coverageResult
                         ? 'bg-slate-900/60 border-slate-800 text-slate-200'
                         : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
-                    }`}
+                      }`}
                   >
                     {coverageResult ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1741,11 +1751,10 @@ public class Calculator {
                   {/* Step 6: Refinement */}
                   <div
                     onClick={() => setActiveTab('refinement')}
-                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${
-                      refinementHistory.length > 0
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${refinementHistory.length > 0
                         ? 'bg-slate-900/60 border-slate-800 text-slate-200'
                         : 'bg-slate-900/30 border-slate-800/60 text-slate-500'
-                    }`}
+                      }`}
                   >
                     {refinementHistory.length > 0 ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -2189,13 +2198,12 @@ public class Calculator {
                       <span className="px-2 py-0.5 rounded bg-indigo-950 border border-indigo-800 text-indigo-300">
                         Framework: {generationResult.framework || 'junit5'}
                       </span>
-                      <span className={`px-2 py-0.5 rounded border ${
-                        generationResult.status === 'generated'
+                      <span className={`px-2 py-0.5 rounded border ${generationResult.status === 'generated'
                           ? 'bg-emerald-950 border-emerald-800 text-emerald-300'
                           : generationResult.status === 'invalid_generation'
-                          ? 'bg-amber-950 border-amber-800 text-amber-300'
-                          : 'bg-rose-950 border-rose-800 text-rose-300'
-                      }`}>
+                            ? 'bg-amber-950 border-amber-800 text-amber-300'
+                            : 'bg-rose-950 border-rose-800 text-rose-300'
+                        }`}>
                         Status: {generationResult.status}
                       </span>
                       <span className="text-slate-400 text-[11px] flex items-center gap-1">
@@ -2290,9 +2298,8 @@ public class Calculator {
                             {generationsHistory.map((item) => (
                               <tr
                                 key={item.generation_id}
-                                className={`hover:bg-slate-900/60 transition-colors ${
-                                  generationResult.generation_id === item.generation_id ? 'bg-cyan-950/20' : ''
-                                }`}
+                                className={`hover:bg-slate-900/60 transition-colors ${generationResult.generation_id === item.generation_id ? 'bg-cyan-950/20' : ''
+                                  }`}
                               >
                                 <td className="py-2.5 text-slate-300 font-mono text-[11px]">
                                   {item.generation_id.slice(0, 8)}...
@@ -2300,13 +2307,12 @@ public class Calculator {
                                 <td className="py-2.5 text-cyan-400 capitalize">{item.provider}</td>
                                 <td className="py-2.5 text-slate-400">{item.model}</td>
                                 <td className="py-2.5">
-                                  <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                                    item.status === 'generated'
+                                  <span className={`px-1.5 py-0.5 rounded text-[10px] ${item.status === 'generated'
                                       ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                       : item.status === 'invalid_generation'
-                                      ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                                      : 'bg-rose-950 text-rose-300 border border-rose-800'
-                                  }`}>
+                                        ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                                        : 'bg-rose-950 text-rose-300 border border-rose-800'
+                                    }`}>
                                     {item.status}
                                   </span>
                                 </td>
@@ -2318,11 +2324,10 @@ public class Calculator {
                                   <button
                                     type="button"
                                     onClick={() => setGenerationResult(item)}
-                                    className={`px-2 py-1 rounded text-[11px] cursor-pointer transition-colors ${
-                                      generationResult.generation_id === item.generation_id
+                                    className={`px-2 py-1 rounded text-[11px] cursor-pointer transition-colors ${generationResult.generation_id === item.generation_id
                                         ? 'bg-cyan-500 text-slate-950 font-semibold'
                                         : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                                    }`}
+                                      }`}
                                   >
                                     {generationResult.generation_id === item.generation_id ? 'Viewing' : 'View'}
                                   </button>
@@ -2399,14 +2404,12 @@ public class Calculator {
                 <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Compilation</span>
                   <div className="flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${
-                      !executionResult ? 'bg-slate-600' :
-                      executionResult.compile_success ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
-                    }`} />
-                    <span className={`text-sm font-bold tracking-wide ${
-                      !executionResult ? 'text-slate-500' :
-                      executionResult.compile_success ? 'text-emerald-400' : 'text-rose-400'
-                    }`}>
+                    <span className={`w-2 h-2 rounded-full ${!executionResult ? 'bg-slate-600' :
+                        executionResult.compile_success ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+                      }`} />
+                    <span className={`text-sm font-bold tracking-wide ${!executionResult ? 'text-slate-500' :
+                        executionResult.compile_success ? 'text-emerald-400' : 'text-rose-400'
+                      }`}>
                       {!executionResult ? '--' : executionResult.compile_success ? 'SUCCESS' : 'FAILED'}
                     </span>
                   </div>
@@ -2414,11 +2417,10 @@ public class Calculator {
 
                 <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Test Status</span>
-                  <span className={`text-sm font-bold block truncate tracking-wide ${
-                    !executionResult ? 'text-slate-500' :
-                    executionResult.execution_success ? 'text-emerald-400' :
-                    executionResult.status === 'compilation_failed' ? 'text-amber-400' : 'text-rose-400'
-                  }`}>
+                  <span className={`text-sm font-bold block truncate tracking-wide ${!executionResult ? 'text-slate-500' :
+                      executionResult.execution_success ? 'text-emerald-400' :
+                        executionResult.status === 'compilation_failed' ? 'text-amber-400' : 'text-rose-400'
+                    }`}>
                     {!executionResult ? '--' : executionResult.status.toUpperCase()}
                   </span>
                 </div>
@@ -2439,9 +2441,8 @@ public class Calculator {
 
                 <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Failed</span>
-                  <span className={`text-sm font-bold block ${
-                    executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-400' : 'text-slate-400'
-                  }`}>
+                  <span className={`text-sm font-bold block ${executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-400' : 'text-slate-400'
+                    }`}>
                     {executionResult ? (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) : '--'}
                   </span>
                 </div>
@@ -2511,33 +2512,30 @@ public class Calculator {
                           <button
                             type="button"
                             onClick={() => setOutputTab('summary')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                              outputTab === 'summary'
+                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${outputTab === 'summary'
                                 ? 'bg-cyan-950 text-cyan-300 border border-cyan-800 font-semibold'
                                 : 'text-slate-400 hover:text-white'
-                            }`}
+                              }`}
                           >
                             Summary
                           </button>
                           <button
                             type="button"
                             onClick={() => setOutputTab('console')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                              outputTab === 'console'
+                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${outputTab === 'console'
                                 ? 'bg-cyan-950 text-cyan-300 border border-cyan-800 font-semibold'
                                 : 'text-slate-400 hover:text-white'
-                            }`}
+                              }`}
                           >
                             Console Output
                           </button>
                           <button
                             type="button"
                             onClick={() => setOutputTab('failures')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                              outputTab === 'failures'
+                            className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${outputTab === 'failures'
                                 ? 'bg-cyan-950 text-cyan-300 border border-cyan-800 font-semibold'
                                 : 'text-slate-400 hover:text-white'
-                            }`}
+                              }`}
                           >
                             Failures ({executionResult.failed_tests ?? executionResult.tests_failed ?? 0})
                           </button>
@@ -2561,11 +2559,10 @@ public class Calculator {
                                     {executionResult.test_cases.map((tc, tcIdx) => (
                                       <tr key={tcIdx} className="hover:bg-slate-900/40">
                                         <td className="py-2">
-                                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                            tc.status === 'passed'
+                                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${tc.status === 'passed'
                                               ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                               : 'bg-rose-950 text-rose-300 border border-rose-800'
-                                          }`}>
+                                            }`}>
                                             {tc.status.toUpperCase()}
                                           </span>
                                         </td>
@@ -2660,9 +2657,8 @@ public class Calculator {
                                   {(item.id || item.test_result_id || '').slice(0, 8)}...
                                 </td>
                                 <td className="py-2">
-                                  <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                                    item.execution_success ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
-                                  }`}>
+                                  <span className={`px-1.5 py-0.5 rounded text-[10px] ${item.execution_success ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'
+                                    }`}>
                                     {item.status}
                                   </span>
                                 </td>
@@ -2757,16 +2753,14 @@ public class Calculator {
                 {/* 5 Metrics Grid (Section 19: Line, Branch, Instruction, Method, Class Coverage) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 font-mono">
                   {/* Line Coverage */}
-                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${
-                    isRollingCoverage ? 'border-cyan-500/60 shadow-lg shadow-cyan-950/40 ring-1 ring-cyan-500/30' : 'border-slate-800'
-                  }`}>
+                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${isRollingCoverage ? 'border-cyan-500/60 shadow-lg shadow-cyan-950/40 ring-1 ring-cyan-500/30' : 'border-slate-800'
+                    }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 uppercase tracking-wider">Line Coverage</span>
                       {isRollingCoverage && <span className="text-[10px] text-cyan-400 font-mono animate-pulse font-semibold">ROLLING</span>}
                     </div>
-                    <span className={`text-3xl font-bold font-mono tracking-tight text-cyan-400 block tabular-nums transition-transform ${
-                      isRollingCoverage ? 'scale-105' : ''
-                    }`}>
+                    <span className={`text-3xl font-bold font-mono tracking-tight text-cyan-400 block tabular-nums transition-transform ${isRollingCoverage ? 'scale-105' : ''
+                      }`}>
                       {currentLine !== null ? `${currentLine.toFixed(1)}%` : '--'}
                     </span>
                     <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
@@ -2778,16 +2772,14 @@ public class Calculator {
                   </div>
 
                   {/* Branch Coverage */}
-                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${
-                    isRollingCoverage ? 'border-teal-500/60 shadow-lg shadow-teal-950/40 ring-1 ring-teal-500/30' : 'border-slate-800'
-                  }`}>
+                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${isRollingCoverage ? 'border-teal-500/60 shadow-lg shadow-teal-950/40 ring-1 ring-teal-500/30' : 'border-slate-800'
+                    }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 uppercase tracking-wider">Branch Coverage</span>
                       {isRollingCoverage && <span className="text-[10px] text-teal-400 font-mono animate-pulse font-semibold">ROLLING</span>}
                     </div>
-                    <span className={`text-3xl font-bold font-mono tracking-tight text-teal-400 block tabular-nums transition-transform ${
-                      isRollingCoverage ? 'scale-105' : ''
-                    }`}>
+                    <span className={`text-3xl font-bold font-mono tracking-tight text-teal-400 block tabular-nums transition-transform ${isRollingCoverage ? 'scale-105' : ''
+                      }`}>
                       {currentBranch !== null ? `${currentBranch.toFixed(1)}%` : '--'}
                     </span>
                     <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
@@ -2799,16 +2791,14 @@ public class Calculator {
                   </div>
 
                   {/* Instruction Coverage */}
-                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${
-                    isRollingCoverage ? 'border-indigo-500/60 shadow-lg shadow-indigo-950/40 ring-1 ring-indigo-500/30' : 'border-slate-800'
-                  }`}>
+                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${isRollingCoverage ? 'border-indigo-500/60 shadow-lg shadow-indigo-950/40 ring-1 ring-indigo-500/30' : 'border-slate-800'
+                    }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 uppercase tracking-wider">Instruction Coverage</span>
                       {isRollingCoverage && <span className="text-[10px] text-indigo-400 font-mono animate-pulse font-semibold">ROLLING</span>}
                     </div>
-                    <span className={`text-3xl font-bold font-mono tracking-tight text-indigo-400 block tabular-nums transition-transform ${
-                      isRollingCoverage ? 'scale-105' : ''
-                    }`}>
+                    <span className={`text-3xl font-bold font-mono tracking-tight text-indigo-400 block tabular-nums transition-transform ${isRollingCoverage ? 'scale-105' : ''
+                      }`}>
                       {currentInst !== null ? `${currentInst.toFixed(1)}%` : '--'}
                     </span>
                     <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
@@ -2820,16 +2810,14 @@ public class Calculator {
                   </div>
 
                   {/* Method Coverage */}
-                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${
-                    isRollingCoverage ? 'border-emerald-500/60 shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-500/30' : 'border-slate-800'
-                  }`}>
+                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${isRollingCoverage ? 'border-emerald-500/60 shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-500/30' : 'border-slate-800'
+                    }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 uppercase tracking-wider">Method Coverage</span>
                       {isRollingCoverage && <span className="text-[10px] text-emerald-400 font-mono animate-pulse font-semibold">ROLLING</span>}
                     </div>
-                    <span className={`text-3xl font-bold font-mono tracking-tight text-emerald-400 block tabular-nums transition-transform ${
-                      isRollingCoverage ? 'scale-105' : ''
-                    }`}>
+                    <span className={`text-3xl font-bold font-mono tracking-tight text-emerald-400 block tabular-nums transition-transform ${isRollingCoverage ? 'scale-105' : ''
+                      }`}>
                       {currentMethod !== null ? `${currentMethod.toFixed(1)}%` : '--'}
                     </span>
                     <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
@@ -2841,16 +2829,14 @@ public class Calculator {
                   </div>
 
                   {/* Class Coverage */}
-                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${
-                    isRollingCoverage ? 'border-amber-500/60 shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/30' : 'border-slate-800'
-                  }`}>
+                  <div className={`p-5 rounded-2xl bg-[#090d16] border transition-all duration-300 space-y-2 ${isRollingCoverage ? 'border-amber-500/60 shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/30' : 'border-slate-800'
+                    }`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 uppercase tracking-wider">Class Coverage</span>
                       {isRollingCoverage && <span className="text-[10px] text-amber-400 font-mono animate-pulse font-semibold">ROLLING</span>}
                     </div>
-                    <span className={`text-3xl font-bold font-mono tracking-tight text-amber-400 block tabular-nums transition-transform ${
-                      isRollingCoverage ? 'scale-105' : ''
-                    }`}>
+                    <span className={`text-3xl font-bold font-mono tracking-tight text-amber-400 block tabular-nums transition-transform ${isRollingCoverage ? 'scale-105' : ''
+                      }`}>
                       {currentClass !== null ? `${currentClass.toFixed(1)}%` : '--'}
                     </span>
                     <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
@@ -2891,8 +2877,8 @@ public class Calculator {
                         {refinementProvider === 'gemini'
                           ? 'Google Gemini (2.5 Flash)'
                           : refinementProvider === 'agentrouter'
-                          ? 'AgentRouter (gpt-4o)'
-                          : 'OpenRouter (GPT-4o)'}
+                            ? 'AgentRouter (gpt-4o)'
+                            : 'OpenRouter (GPT-4o)'}
                       </span>
                     </div>
                     <h3 className="text-lg font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2 mt-1">
@@ -2973,10 +2959,10 @@ public class Calculator {
                       {refinementHistory.length > 0
                         ? refinementHistory[refinementHistory.length - 1].provider
                         : refinementProvider === 'gemini'
-                        ? 'Google Gemini'
-                        : refinementProvider === 'agentrouter'
-                        ? 'AgentRouter'
-                        : 'OpenRouter'}
+                          ? 'Google Gemini'
+                          : refinementProvider === 'agentrouter'
+                            ? 'AgentRouter'
+                            : 'OpenRouter'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
@@ -2985,10 +2971,10 @@ public class Calculator {
                       {refinementHistory.length > 0
                         ? refinementHistory[refinementHistory.length - 1].model
                         : refinementProvider === 'gemini'
-                        ? 'gemini-2.5-flash-lite'
-                        : refinementProvider === 'agentrouter'
-                        ? 'gpt-4o'
-                        : 'openai/gpt-4o'}
+                          ? 'gemini-2.5-flash-lite'
+                          : refinementProvider === 'agentrouter'
+                            ? 'gpt-4o'
+                            : 'openai/gpt-4o'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
@@ -3053,9 +3039,8 @@ public class Calculator {
                         {refinementHistory.map((item) => (
                           <tr
                             key={item.id}
-                            className={`hover:bg-slate-900/50 transition-colors ${
-                              selectedCodeIteration === item.iteration ? 'bg-indigo-950/20' : ''
-                            }`}
+                            className={`hover:bg-slate-900/50 transition-colors ${selectedCodeIteration === item.iteration ? 'bg-indigo-950/20' : ''
+                              }`}
                           >
                             <td className="py-2.5 font-bold text-indigo-300">
                               Iteration {item.iteration}
@@ -3064,11 +3049,10 @@ public class Calculator {
                             <td className="py-2.5 text-slate-300">{item.model}</td>
                             <td className="py-2.5">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  item.compilation_status === 'success'
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.compilation_status === 'success'
                                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                     : 'bg-rose-950 text-rose-300 border border-rose-800'
-                                }`}
+                                  }`}
                               >
                                 {item.compilation_status || 'N/A'}
                               </span>
@@ -3088,11 +3072,10 @@ public class Calculator {
                             </td>
                             <td className="py-2.5">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  item.status === 'completed'
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'completed'
                                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                     : 'bg-rose-950 text-rose-300 border border-rose-800'
-                                }`}
+                                  }`}
                               >
                                 {item.status}
                               </span>
@@ -3101,11 +3084,10 @@ public class Calculator {
                               <button
                                 type="button"
                                 onClick={() => setSelectedCodeIteration(item.iteration)}
-                                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
-                                  selectedCodeIteration === item.iteration
+                                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${selectedCodeIteration === item.iteration
                                     ? 'bg-indigo-600 text-white'
                                     : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                                }`}
+                                  }`}
                               >
                                 {selectedCodeIteration === item.iteration ? 'Active' : 'Inspect'}
                               </button>
@@ -3136,11 +3118,10 @@ public class Calculator {
                     <button
                       type="button"
                       onClick={() => setSelectedCodeIteration(0)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        selectedCodeIteration === 0
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${selectedCodeIteration === 0
                           ? 'bg-cyan-500 text-slate-950'
                           : 'text-slate-400 hover:text-white'
-                      }`}
+                        }`}
                     >
                       Initial Test (Iteration 0)
                     </button>
@@ -3149,11 +3130,10 @@ public class Calculator {
                         key={item.iteration}
                         type="button"
                         onClick={() => setSelectedCodeIteration(item.iteration)}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          selectedCodeIteration === item.iteration
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${selectedCodeIteration === item.iteration
                             ? 'bg-indigo-500 text-white'
                             : 'text-slate-400 hover:text-white'
-                        }`}
+                          }`}
                       >
                         Iteration {item.iteration}
                       </button>
@@ -3167,7 +3147,7 @@ public class Calculator {
                     selectedCodeIteration === 0
                       ? generationResult?.test_code || 'No initial test code available.'
                       : refinementHistory.find((r) => r.iteration === selectedCodeIteration)
-                          ?.refined_test_code || 'No code recorded for this refinement iteration.';
+                        ?.refined_test_code || 'No code recorded for this refinement iteration.';
 
                   return (
                     <div className="space-y-3">
@@ -3241,24 +3221,31 @@ public class Calculator {
               {projectExperiments.length > 0 && (
                 <div className="rounded-2xl bg-[#090d16] border border-slate-800 p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono flex items-center gap-2">
-                      <History className="w-4 h-4 text-teal-400" />
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider font-mono flex items-center gap-2">
+                      <History className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                       Logged Project Benchmarks ({projectExperiments.length})
                     </h4>
                     <button
                       type="button"
                       onClick={() => navigate(`/experiments/new?projectId=${projectId}`)}
-                      className="text-xs text-cyan-400 hover:underline font-mono inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline font-mono inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Custom Wizard</span>
                       <ArrowRight className="w-3 h-3" />
                     </button>
                   </div>
 
+                  {experimentError && !showNewExperimentForm && (
+                    <div className="p-3.5 rounded-xl bg-rose-950/40 border border-rose-800/60 text-rose-600 dark:text-rose-300 text-xs flex items-center gap-2.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-400" />
+                      <span>{experimentError}</span>
+                    </div>
+                  )}
+
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs font-mono">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400 text-left">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-left">
                           <th className="py-2.5 px-3">Benchmark Name</th>
                           <th className="py-2.5 px-3">Architecture</th>
                           <th className="py-2.5 px-3">Status</th>
@@ -3268,58 +3255,90 @@ public class Calculator {
                           <th className="py-2.5 px-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                        {projectExperiments.map((exp) => (
-                          <tr key={exp.id} className="hover:bg-slate-900/40 transition-colors">
-                            <td className="py-3 px-3 font-semibold text-white">
-                              {exp.name}
-                            </td>
-                            <td className="py-3 px-3">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 border border-slate-700 text-cyan-300">
-                                {exp.configuration === 'gemini_to_openrouter' || exp.configuration === 'gemini_to_gpt4o'
-                                  ? 'Gemini → GPT-4o Chain'
-                                  : exp.configuration === 'openrouter_only' || exp.configuration === 'openrouter'
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-slate-700 dark:text-slate-300">
+                        {projectExperiments.map((exp) => {
+                          const isThisRunning = runningExperimentId === exp.id || exp.status === 'running';
+                          const canRunNow = exp.status === 'created' || exp.status === 'pending' || exp.status === 'failed';
+                          const archLabel =
+                            exp.configuration === 'gemini_to_openrouter' || exp.configuration === 'gemini_to_gpt4o'
+                              ? 'Gemini → GPT-4o Chain'
+                              : exp.configuration === 'gemini_to_agentrouter'
+                                ? 'Gemini → AgentRouter Chain'
+                                : exp.configuration === 'openrouter_only' || exp.configuration === 'openrouter'
                                   ? 'GPT-4o Only'
-                                  : 'Gemini Only'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                  exp.status === 'completed'
-                                    ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                                    : exp.status === 'running'
-                                    ? 'bg-amber-950/60 text-amber-400 border border-amber-800/60'
-                                    : exp.status === 'failed'
-                                    ? 'bg-rose-950/60 text-rose-400 border border-rose-800/60'
-                                    : 'bg-slate-800 text-slate-400 border border-slate-700'
-                                }`}
-                              >
-                                {exp.status === 'running' && <Loader2 className="w-3 h-3 animate-spin" />}
-                                {exp.status}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 font-bold text-cyan-400">
-                              {exp.line_coverage != null ? `${(exp.line_coverage * 100).toFixed(1)}%` : '—'}
-                            </td>
-                            <td className="py-3 px-3 font-bold text-teal-400">
-                              {exp.branch_coverage != null ? `${(exp.branch_coverage * 100).toFixed(1)}%` : '—'}
-                            </td>
-                            <td className="py-3 px-3 text-slate-400">
-                              {exp.execution_time_ms ? `${(exp.execution_time_ms / 1000).toFixed(1)}s` : '—'}
-                            </td>
-                            <td className="py-3 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/experiments/${exp.id}`)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] transition-colors cursor-pointer"
-                              >
-                                <span>View</span>
-                                <ArrowRight className="w-3 h-3" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                                  : exp.configuration === 'agentrouter_only' || exp.configuration === 'agentrouter'
+                                    ? 'AgentRouter Only'
+                                    : 'Gemini Only';
+
+                          return (
+                            <tr key={exp.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                              <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
+                                {exp.name}
+                              </td>
+                              <td className="py-3 px-3">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-cyan-50 dark:bg-slate-800 border border-cyan-200 dark:border-slate-700 text-cyan-700 dark:text-cyan-300 font-medium">
+                                  {archLabel}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${exp.status === 'completed'
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60'
+                                      : isThisRunning
+                                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60'
+                                        : exp.status === 'failed'
+                                          ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60'
+                                          : 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60'
+                                    }`}
+                                >
+                                  {isThisRunning && <Loader2 className="w-3 h-3 animate-spin" />}
+                                  {isThisRunning ? 'running' : exp.status}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3 font-bold text-cyan-700 dark:text-cyan-400">
+                                {exp.line_coverage != null ? `${exp.line_coverage.toFixed(1)}%` : '—'}
+                              </td>
+                              <td className="py-3 px-3 font-bold text-teal-700 dark:text-teal-400">
+                                {exp.branch_coverage != null ? `${exp.branch_coverage.toFixed(1)}%` : '—'}
+                              </td>
+                              <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
+                                {exp.execution_time_ms ? `${(exp.execution_time_ms / 1000).toFixed(1)}s` : '—'}
+                              </td>
+                              <td className="py-3 px-3 text-right">
+                                <div className="inline-flex items-center justify-end gap-2">
+                                  {canRunNow && (
+                                    <button
+                                      type="button"
+                                      disabled={runningExperimentId !== null}
+                                      onClick={() => handleRunProjectExperiment(exp.id)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                                    >
+                                      {isThisRunning ? (
+                                        <>
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                          <span>Running…</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Play className="w-3 h-3 fill-white" />
+                                          <span>Run</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/experiments/${exp.id}`)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] transition-colors cursor-pointer"
+                                  >
+                                    <span>View</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -3356,11 +3375,10 @@ public class Calculator {
                     {/* Card C: Gemini -> GPT-4o Chained */}
                     <div
                       onClick={() => setSelectedExpConfig('gemini_to_openrouter')}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
-                        selectedExpConfig === 'gemini_to_openrouter'
+                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${selectedExpConfig === 'gemini_to_openrouter'
                           ? 'bg-cyan-950/20 border-cyan-500/80 ring-1 ring-cyan-500/40 shadow-lg shadow-cyan-950/30'
                           : 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-cyan-400">
@@ -3385,11 +3403,10 @@ public class Calculator {
                     {/* Card D: Gemini -> AgentRouter Chained */}
                     <div
                       onClick={() => setSelectedExpConfig('gemini_to_agentrouter')}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
-                        selectedExpConfig === 'gemini_to_agentrouter'
+                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${selectedExpConfig === 'gemini_to_agentrouter'
                           ? 'bg-amber-950/20 border-amber-500/80 ring-1 ring-amber-500/40 shadow-lg shadow-amber-950/30'
                           : 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-amber-400">
@@ -3414,11 +3431,10 @@ public class Calculator {
                     {/* Card A: Gemini Only */}
                     <div
                       onClick={() => setSelectedExpConfig('gemini_only')}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
-                        selectedExpConfig === 'gemini_only'
+                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${selectedExpConfig === 'gemini_only'
                           ? 'bg-blue-950/20 border-blue-500/80 ring-1 ring-blue-500/40 shadow-lg shadow-blue-950/30'
                           : 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2 text-blue-400">
                         <Cpu className="w-4 h-4" />
@@ -3436,11 +3452,10 @@ public class Calculator {
                     {/* Card B: GPT-4o Only */}
                     <div
                       onClick={() => setSelectedExpConfig('openrouter_only')}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
-                        selectedExpConfig === 'openrouter_only'
+                      className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${selectedExpConfig === 'openrouter_only'
                           ? 'bg-violet-950/20 border-violet-500/80 ring-1 ring-violet-500/40 shadow-lg shadow-violet-950/30'
                           : 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2 text-violet-400">
                         <Zap className="w-4 h-4" />
@@ -3474,11 +3489,10 @@ public class Calculator {
                             key={it}
                             type="button"
                             onClick={() => setExpIterations(it)}
-                            className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              expIterations === it
+                            className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${expIterations === it
                                 ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-950/50'
                                 : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
-                            }`}
+                              }`}
                           >
                             {it}
                           </button>

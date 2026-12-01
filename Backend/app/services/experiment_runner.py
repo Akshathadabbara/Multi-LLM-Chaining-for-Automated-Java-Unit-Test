@@ -598,5 +598,12 @@ class ExperimentRunner:
         exp.line_coverage = latest_line_cov
         exp.branch_coverage = latest_branch_cov
         exp.mutation_score = latest_mutation_score
-        exp.status = "completed"
+        if latest_line_cov is None and latest_branch_cov is None:
+            exp.status = "failed"
+            if not exp.error_message:
+                exp.error_message = (
+                    "Benchmark failed to compile or measure JaCoCo coverage across iterations."
+                )
+        else:
+            exp.status = "completed"
         db.commit()

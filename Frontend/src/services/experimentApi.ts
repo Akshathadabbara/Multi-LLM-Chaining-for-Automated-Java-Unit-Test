@@ -20,6 +20,7 @@ export type ExperimentConfiguration =
   | 'gemini_to_gpt4o';
 
 export type ExperimentStatus =
+  | 'created'
   | 'pending'
   | 'running'
   | 'completed'
@@ -162,7 +163,7 @@ export const experimentApi = {
       `/api/experiments/${experimentId}/run`,
       { source_id: sourceId ?? null },
       true,
-      AI_TIMEOUT_MS,
+      Math.max(AI_TIMEOUT_MS, 300000),
     );
   },
 
