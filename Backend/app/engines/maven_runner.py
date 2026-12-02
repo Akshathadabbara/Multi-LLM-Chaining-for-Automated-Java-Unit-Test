@@ -306,12 +306,25 @@ def prepare_workspace(
     with open(os.path.join(src_target_dir, f"{src_class}.java"), "w", encoding="utf-8") as f:
         f.write(source_code)
 
-    # Test placement
+    # Test placement — align package with source_code so default-package classes
+    # are never orphaned from a named-package test class (illegal in Java).
     test_code = sanitize_test_code(test_code)
     test_pkg = _extract_package_name(test_code)
-    if not test_pkg and src_pkg:
+    if not src_pkg and test_pkg:
+        test_code = re.sub(r'^\s*package\s+[\w.]+\s*;\s*\n?', '', test_code, count=1, flags=re.MULTILINE)
+        test_pkg = None
+    elif src_pkg and not test_pkg:
         test_pkg = src_pkg
         test_code = f"package {src_pkg};\n\n{test_code}"
+    elif src_pkg and test_pkg and test_pkg != src_pkg:
+        test_code = re.sub(
+            r'^\s*package\s+[\w.]+\s*;',
+            f'package {src_pkg};',
+            test_code,
+            count=1,
+            flags=re.MULTILINE,
+        )
+        test_pkg = src_pkg
 
     test_pkg_dir = test_pkg.replace(".", os.sep) if test_pkg else ""
     test_target_dir = os.path.join(workspace_dir, "src", "test", "java", test_pkg_dir)

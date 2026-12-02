@@ -28,7 +28,7 @@ Your task is to generate high-quality JUnit 5 unit tests for the supplied Java s
 Requirements:
 - Use JUnit 5.
 - Generate compilable Java code.
-- ALWAYS start the file directly with the 'package <package_name>;' declaration matching the target class.
+- If the target class declares a 'package <name>;' statement, start the test file with that exact same 'package <name>;' declaration. If the target class has NO package declaration, do NOT output any 'package' statement.
 - NEVER output the file name, class name, or title text before the package declaration or imports.
 - Cover normal cases.
 - Cover boundary cases.

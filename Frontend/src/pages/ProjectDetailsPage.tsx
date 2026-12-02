@@ -2432,13 +2432,35 @@ public class Calculator {
 
               {/* Compilation Failure Warning */}
               {executionResult && !executionResult.compile_success && (
-                <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800 text-rose-200 text-xs flex items-start gap-3">
-                  <XCircle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
-                  <div>
-                    <strong className="block font-mono text-sm">Compilation Failed</strong>
-                    <span className="text-rose-300/80">
-                      Maven failed to compile the test suite. JUnit test execution was aborted to prevent errors.
-                    </span>
+                <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800 text-rose-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <XCircle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
+                    <div className="space-y-1">
+                      <strong className="block font-mono text-sm">Compilation Failed</strong>
+                      <span className="text-rose-300/80 block">
+                        Maven failed to compile the test suite. Use Console Output to inspect compiler errors or click Auto-Fix to repair with AI Refinement.
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOutputExpanded(true);
+                        setOutputTab('console');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-mono text-[11px] transition-colors cursor-pointer"
+                    >
+                      Console Output
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('refinement')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-bold text-[11px] transition-all cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Auto-Fix with AI Refinement</span>
+                    </button>
                   </div>
                 </div>
               )}
