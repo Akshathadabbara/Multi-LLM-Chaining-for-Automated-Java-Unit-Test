@@ -45,19 +45,23 @@ class GeminiProvider(AIProvider):
                 provider=self.name,
             )
 
-        effective_model = model or settings.GEMINI_MODEL
+        effective_model = (model or settings.GEMINI_MODEL or "gemini-2.5-flash-lite").strip()
+        if effective_model.startswith("models/"):
+            effective_model = effective_model[len("models/"):]
         url = f"{_GEMINI_API_BASE}/models/{effective_model}:generateContent"
 
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
+        payload: dict = {
             "contents": [{"parts": [{"text": user_prompt}], "role": "user"}],
             "generationConfig": {
                 "temperature": temperature,
-                "maxOutputTokens": max_tokens,
+                "maxOutputTokens": min(max_tokens, 8192),
             },
         }
+        if system_prompt and system_prompt.strip():
+            payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
 
-        params = {"key": settings.GEMINI_API_KEY}
+        api_key = settings.GEMINI_API_KEY.strip().strip('"').strip("'")
+        params = {"key": api_key}
 
         start = time.monotonic()
         async with httpx.AsyncClient(timeout=settings.AI_TIMEOUT_SECONDS) as client:
@@ -118,8 +122,17 @@ class GeminiProvider(AIProvider):
                         import asyncio
                         await asyncio.sleep(2.0 * (attempt + 1))
                         continue
+                    err_detail = ""
+                    try:
+                        err_json = e.response.json()
+                        err_detail = err_json.get("error", {}).get("message", "")
+                    except Exception:
+                        err_detail = (e.response.text or "")[:240]
+                    msg = f"Gemini request failed: HTTP {e.response.status_code}"
+                    if err_detail:
+                        msg = f"{msg} — {err_detail}"
                     raise AIProviderError(
-                        f"Gemini request failed: HTTP {e.response.status_code}",
+                        msg,
                         provider=self.name,
                         status_code=e.response.status_code,
                     ) from e

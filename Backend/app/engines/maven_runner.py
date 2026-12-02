@@ -324,6 +324,43 @@ def prepare_workspace(
     return workspace_dir
 
 
+def _run_maven_subprocess(
+    cmd: list[str],
+    cwd: str,
+    timeout: int,
+    env: dict[str, str],
+) -> tuple[int, str, str]:
+    """
+    Run a Maven subprocess with clean Windows process-tree termination on timeout
+    so orphaned child java.exe processes never keep stdout/stderr pipes open.
+    """
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return proc.returncode, stdout or "", stderr or ""
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True,
+                check=False,
+            )
+        else:
+            proc.kill()
+        try:
+            proc.communicate(timeout=5)
+        except Exception:
+            pass
+        raise
+
+
 def compile_project(workspace_dir: str, timeout: int = 120) -> MavenResult:
     """
     Execute `mvn test-compile` to verify compilation before test execution.
@@ -344,18 +381,13 @@ def compile_project(workspace_dir: str, timeout: int = 120) -> MavenResult:
 
     start_time = time.monotonic()
     try:
-        proc = subprocess.run(
+        rc, stdout, stderr = _run_maven_subprocess(
             [mvn_exe, "test-compile", "-B", "--no-transfer-progress"],
             cwd=workspace_dir,
-            capture_output=True,
-            text=True,
             timeout=timeout,
             env=_get_build_env(),
         )
         elapsed_ms = int((time.monotonic() - start_time) * 1000)
-        stdout = proc.stdout or ""
-        stderr = proc.stderr or ""
-        rc = proc.returncode
 
         compilation_ok = rc == 0 and "BUILD SUCCESS" in stdout and "COMPILATION ERROR" not in stdout
 
@@ -417,18 +449,13 @@ def run_tests_in_workspace(
 
     start_time = time.monotonic()
     try:
-        proc = subprocess.run(
+        rc, stdout, stderr = _run_maven_subprocess(
             [mvn_exe, "test", "jacoco:report", "-Dmaven.test.failure.ignore=true", "-B", "--no-transfer-progress"],
             cwd=workspace_dir,
-            capture_output=True,
-            text=True,
             timeout=timeout,
             env=_get_build_env(),
         )
         elapsed_ms = int((time.monotonic() - start_time) * 1000)
-        stdout = proc.stdout or ""
-        stderr = proc.stderr or ""
-        rc = proc.returncode
 
         target_dir = os.path.join(workspace_dir, "target")
         surefire_report = parse_surefire_reports(target_dir)
