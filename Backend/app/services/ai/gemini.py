@@ -18,6 +18,15 @@ from app.services.ai.base import AINotConfiguredError, AIProvider, AIProviderErr
 settings = get_settings()
 
 _GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_DEPRECATED_MODELS = {
+    "gemini-1.5-pro",
+    "gemini-1.5-flash",
+    "gemini-1.5-flash-8b",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-flash",
+}
+_DEFAULT_ACTIVE_GEMINI_MODEL = "gemini-2.5-flash-lite"
 
 
 class GeminiProvider(AIProvider):
@@ -45,9 +54,11 @@ class GeminiProvider(AIProvider):
                 provider=self.name,
             )
 
-        effective_model = (model or settings.GEMINI_MODEL or "gemini-2.5-flash-lite").strip()
+        effective_model = (model or settings.GEMINI_MODEL or _DEFAULT_ACTIVE_GEMINI_MODEL).strip()
         if effective_model.startswith("models/"):
             effective_model = effective_model[len("models/"):]
+        if effective_model in _DEPRECATED_MODELS:
+            effective_model = _DEFAULT_ACTIVE_GEMINI_MODEL
         url = f"{_GEMINI_API_BASE}/models/{effective_model}:generateContent"
 
         payload: dict = {
@@ -118,7 +129,7 @@ class GeminiProvider(AIProvider):
                         latency_ms=latency_ms,
                     )
                 except httpx.HTTPStatusError as e:
-                    if attempt < settings.AI_MAX_RETRIES and e.response.status_code in (429, 502, 503):
+                    if attempt < settings.AI_MAX_RETRIES and e.response.status_code in (429, 500, 502, 503, 504):
                         import asyncio
                         await asyncio.sleep(2.0 * (attempt + 1))
                         continue

@@ -32,6 +32,7 @@ from app.routers import (
     analysis,
     ai,
     coverage,
+    dashboard,
     execution,
     experiments,
     generation,
@@ -77,5 +78,8 @@ api_router.include_router(reports.router)
 
 # Results & Discussion (research figures)
 api_router.include_router(results.router)
+
+# Live Dashboard metrics
+api_router.include_router(dashboard.router)
 
 __all__ = ["api_router"]

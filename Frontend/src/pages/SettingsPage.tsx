@@ -310,8 +310,8 @@ export const SettingsPage: React.FC = () => {
               </div>
 
               {/* 3. AgentRouter Gateway — Redesigned High-Impact UI */}
-              <div className="p-5 rounded-2xl bg-gradient-to-b from-[#0c121e] to-[#070b12] border border-amber-500/30 shadow-lg shadow-amber-950/20 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+              <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-gradient-to-b dark:from-[#0c121e] dark:to-[#070b12] border border-amber-200 dark:border-amber-500/30 shadow-sm dark:shadow-lg dark:shadow-amber-950/20 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 pb-3">
                   <div className="flex items-center gap-2.5">
                     <span className="relative flex h-2.5 w-2.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-60"></span>
@@ -319,14 +319,14 @@ export const SettingsPage: React.FC = () => {
                     </span>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white font-mono tracking-wide">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white font-mono tracking-wide">
                           AgentRouter Multi-Model Gateway
                         </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 font-semibold">
                           OpenAI Compatible
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-400 block mt-0.5">
+                      <span className="text-[11px] text-slate-600 dark:text-slate-400 block mt-0.5">
                         High-precision routing for JUnit 5 test repair, AST refinement, and model benchmarking
                       </span>
                     </div>
@@ -337,7 +337,7 @@ export const SettingsPage: React.FC = () => {
                       href="https://agentrouter.org"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] text-slate-400 hover:text-slate-200 inline-flex items-center gap-1 transition-colors font-mono"
+                      className="text-[11px] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 inline-flex items-center gap-1 transition-colors font-mono"
                     >
                       <span>agentrouter.org</span>
                       <ExternalLink className="w-3 h-3" />
@@ -347,7 +347,7 @@ export const SettingsPage: React.FC = () => {
                       type="button"
                       disabled={isTestingProvider === 'AgentRouter'}
                       onClick={() => handleTestConnection('AgentRouter')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-gradient-to-r dark:from-amber-500/20 dark:to-orange-500/20 dark:hover:from-amber-500/30 dark:hover:to-orange-500/30 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 font-mono text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50 shadow-sm"
                     >
                       {isTestingProvider === 'AgentRouter' ? (
                         <>
@@ -368,7 +368,7 @@ export const SettingsPage: React.FC = () => {
                   {/* API Key */}
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] text-slate-400 font-mono">Bearer API Key</span>
+                      <span className="text-[11px] text-slate-700 dark:text-slate-400 font-mono">Bearer API Key</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -376,9 +376,9 @@ export const SettingsPage: React.FC = () => {
                           setAgentrouterCopied(true);
                           setTimeout(() => setAgentrouterCopied(false), 2000);
                         }}
-                        className="text-[10px] text-slate-500 hover:text-slate-300 font-mono inline-flex items-center gap-1 cursor-pointer"
+                        className="text-[10px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 font-mono inline-flex items-center gap-1 cursor-pointer"
                       >
-                        {agentrouterCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {agentrouterCopied ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
                         <span>{agentrouterCopied ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
@@ -389,12 +389,12 @@ export const SettingsPage: React.FC = () => {
                         value={agentrouterApiKey}
                         onChange={(e) => setAgentrouterApiKey(e.target.value)}
                         placeholder="sk-..."
-                        className="w-full pl-3 pr-10 py-2 bg-[#04060a] border border-slate-800 focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-200 focus:outline-none transition-colors"
+                        className="w-full pl-3 pr-10 py-2 bg-white dark:bg-[#04060a] border border-slate-200 dark:border-slate-800 focus:border-amber-500 dark:focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowAgentrouterKey(!showAgentrouterKey)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
                         title={showAgentrouterKey ? 'Hide key' : 'Show key'}
                       >
                         {showAgentrouterKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -407,11 +407,11 @@ export const SettingsPage: React.FC = () => {
 
                   {/* Model Selector */}
                   <div>
-                    <span className="text-[11px] text-slate-400 block mb-1 font-mono">Default Routing Model</span>
+                    <span className="text-[11px] text-slate-700 dark:text-slate-400 block mb-1 font-mono">Default Routing Model</span>
                     <select
                       value={agentrouterModel}
                       onChange={(e) => setAgentrouterModel(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#04060a] border border-slate-800 focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-200 focus:outline-none cursor-pointer"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#04060a] border border-slate-200 dark:border-slate-800 focus:border-amber-500 dark:focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none cursor-pointer"
                     >
                       <option value="gpt-4o">openai/gpt-4o (High-Precision JUnit 5 Refinement)</option>
                       <option value="gpt-4o-mini">openai/gpt-4o-mini (Fast Iteration & Coverage)</option>
@@ -425,9 +425,9 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Gateway Endpoint & Preset Switchers */}
-                <div className="pt-2 border-t border-slate-800/50">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800/50">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[11px] text-slate-400 font-mono">Gateway Base URL</span>
+                    <span className="text-[11px] text-slate-700 dark:text-slate-400 font-mono">Gateway Base URL</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] text-slate-500">Quick Presets:</span>
                       <button
@@ -435,8 +435,8 @@ export const SettingsPage: React.FC = () => {
                         onClick={() => setAgentrouterBaseUrl('https://co.agentrouter.org/v1')}
                         className={`text-[10px] font-mono px-2 py-0.5 rounded transition-colors cursor-pointer ${
                           agentrouterBaseUrl === 'https://co.agentrouter.org/v1'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                            ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 font-semibold'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
                         }`}
                       >
                         co.agentrouter.org
@@ -446,8 +446,8 @@ export const SettingsPage: React.FC = () => {
                         onClick={() => setAgentrouterBaseUrl('https://agentrouter.org/v1')}
                         className={`text-[10px] font-mono px-2 py-0.5 rounded transition-colors cursor-pointer ${
                           agentrouterBaseUrl === 'https://agentrouter.org/v1'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                            ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 font-semibold'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
                         }`}
                       >
                         agentrouter.org
@@ -459,7 +459,7 @@ export const SettingsPage: React.FC = () => {
                     type="text"
                     value={agentrouterBaseUrl}
                     onChange={(e) => setAgentrouterBaseUrl(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#04060a] border border-slate-800 focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-300 focus:outline-none"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#04060a] border border-slate-200 dark:border-slate-800 focus:border-amber-500 dark:focus:border-amber-500/80 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-300 focus:outline-none"
                   />
                 </div>
 
@@ -468,16 +468,16 @@ export const SettingsPage: React.FC = () => {
                   <div
                     className={`p-3 rounded-xl border text-xs font-mono flex items-start gap-2.5 transition-all ${
                       agentrouterTestStatus.type === 'success'
-                        ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300'
                         : agentrouterTestStatus.type === 'warning'
-                        ? 'bg-amber-950/30 border-amber-800/50 text-amber-300'
-                        : 'bg-rose-950/40 border-rose-800/60 text-rose-300'
+                        ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300'
+                        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-300'
                     }`}
                   >
                     {agentrouterTestStatus.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     ) : (
-                      <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     )}
                     <div className="space-y-0.5">
                       <span className="font-semibold block">AgentRouter Gateway Feedback</span>

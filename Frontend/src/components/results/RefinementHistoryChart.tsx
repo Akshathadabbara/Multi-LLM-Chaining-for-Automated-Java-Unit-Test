@@ -151,10 +151,10 @@ export const RefinementHistoryChart: React.FC<Props> = ({ data, loading, error }
   const captureRef = useRef<HTMLDivElement>(null);
 
   return (
-    <section className="rounded-2xl bg-[#090d16] border border-slate-800/70 p-6 space-y-4">
+    <section className="rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200 dark:border-slate-800/70 p-6 space-y-4 shadow-xs">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Test-Suite Improvement Across Refinement Iterations
           </h3>
         </div>
@@ -166,8 +166,8 @@ export const RefinementHistoryChart: React.FC<Props> = ({ data, loading, error }
                 type="button"
                 onClick={() => setModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
-                           bg-indigo-950/60 text-indigo-300 border border-indigo-800/50
-                           hover:bg-indigo-900/60 transition-all cursor-pointer"
+                           bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/50
+                           hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-all cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 View Figure

@@ -106,21 +106,21 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onOpenPlace
 
   return (
     <aside
-      className={`hidden md:flex flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 bg-[#090d16] border-r border-slate-800/80 transition-all duration-300 z-30 ${
-        isCollapsed ? 'w-20 px-2 py-4' : 'w-64 px-4 py-6'
+      className={`hidden md:flex flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 bg-white dark:bg-[#090d16] border-r border-slate-200/80 dark:border-slate-800/80 transition-all duration-300 z-30 ${
+        isCollapsed ? 'w-20 px-2.5 py-5' : 'w-64 px-3.5 py-5'
       }`}
     >
       {/* Navigation Links */}
-      <div className="space-y-6">
+      <div className="space-y-4">
         {!isCollapsed && (
-          <div className="px-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-              Platform Navigation
+          <div className="px-3">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+              Platform
             </span>
           </div>
         )}
 
-        <nav className="space-y-1.5" aria-label="Sidebar Navigation">
+        <nav className="space-y-1" aria-label="Sidebar Navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isNavLink = item.isRealRoute && item.path;
@@ -132,25 +132,37 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onOpenPlace
                   to={item.path!}
                   end={item.id === 'dashboard'}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all group relative cursor-pointer ${
+                    `flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-all group relative cursor-pointer ${
                       isActive
-                        ? 'bg-cyan-50 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800/80 shadow-xs dark:shadow-md dark:shadow-cyan-950/40 font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent'
+                        ? 'bg-cyan-50/90 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold'
+                        : 'text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
                     } ${isCollapsed ? 'justify-center px-0' : ''}`
                   }
                   title={isCollapsed ? item.label : undefined}
                 >
-                  <Icon className="w-4 h-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
-                  {!isCollapsed && (
-                    <div className="flex-1 flex items-center justify-between">
-                      <span>{item.label}</span>
-                      {item.id === 'dashboard' && <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 dark:bg-cyan-400" />}
-                      {item.badge && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800/50">
-                          {item.badge}
-                        </span>
+                  {({ isActive }) => (
+                    <>
+                      {isActive && !isCollapsed && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-cyan-600 dark:bg-cyan-400" />
                       )}
-                    </div>
+                      <Icon
+                        className={`w-[17px] h-[17px] shrink-0 transition-colors ${
+                          isActive
+                            ? 'text-cyan-600 dark:text-cyan-400'
+                            : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                        }`}
+                      />
+                      {!isCollapsed && (
+                        <div className="flex-1 flex items-center justify-between min-w-0">
+                          <span className="truncate">{item.label}</span>
+                          {item.badge && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
                 </NavLink>
               );
@@ -162,16 +174,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onOpenPlace
                 type="button"
                 onClick={(e) => handleItemClick(item, e)}
                 title={isCollapsed ? `${item.label} (Phase 2)` : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all group relative text-left cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent ${
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all group relative text-left cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-slate-800/40 ${
                   isCollapsed ? 'justify-center px-0' : ''
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300" />
+                <Icon className="w-[17px] h-[17px] shrink-0 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300" />
                 {!isCollapsed && (
-                  <div className="flex-1 flex items-center justify-between">
-                    <span>{item.label}</span>
+                  <div className="flex-1 flex items-center justify-between min-w-0">
+                    <span className="truncate">{item.label}</span>
                     {item.badge && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800/50">
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
                         {item.badge}
                       </span>
                     )}
@@ -183,15 +195,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onOpenPlace
         </nav>
       </div>
 
-      {/* Bottom Section: Research Engine Info & Logout */}
-      <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80 space-y-3">
+      {/* Bottom Section: Minimal Engine Badge & Clean Logout */}
+      <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
         {!isCollapsed && (
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#050810] border border-slate-200 dark:border-slate-800/90 text-left">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono text-cyan-700 dark:text-cyan-400 uppercase tracking-wider mb-1 font-semibold">
-              <span>Pipeline Architecture</span>
+          <div className="px-3 py-2.5 rounded-lg bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/70 text-left">
+            <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>Multi-LLM Engine</span>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
-              Multi-LLM Chaining Engine for Java Unit Test Synthesis
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+              Automated Java Test Synthesis
             </p>
           </div>
         )}
@@ -200,12 +213,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onOpenPlace
         <button
           type="button"
           onClick={handleLogout}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all border border-transparent hover:border-rose-200 dark:hover:border-rose-900/40 cursor-pointer ${
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition-all cursor-pointer ${
             isCollapsed ? 'justify-center px-0' : ''
           }`}
           title={isCollapsed ? 'Logout' : undefined}
         >
-          <LogOut className="w-4 h-4 shrink-0" />
+          <LogOut className="w-[17px] h-[17px] shrink-0" />
           {!isCollapsed && <span>Logout</span>}
         </button>
       </div>

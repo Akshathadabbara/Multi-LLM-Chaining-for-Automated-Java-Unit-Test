@@ -196,7 +196,7 @@ Mutators Activated: ConditionalsBoundary, Math, InvertConditionals, ReturnValues
           <button
             type="button"
             onClick={onStartClick}
-            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 font-bold text-sm active:scale-[0.98] transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 dark:from-cyan-500 dark:via-teal-500 dark:to-emerald-500 dark:hover:from-cyan-400 dark:hover:to-emerald-400 text-white dark:text-slate-950 font-bold text-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 ease-out shadow-lg shadow-cyan-600/25 hover:shadow-xl hover:shadow-cyan-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
             id="hero-primary-cta"
           >
             <span>Start Generating Tests</span>
@@ -206,7 +206,7 @@ Mutators Activated: ConditionalsBoundary, Math, InvertConditionals, ReturnValues
           <button
             type="button"
             onClick={onSeeHowItWorksClick}
-            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-800 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 font-semibold text-sm transition-all duration-200 shadow-xs hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-800 bg-white/95 hover:bg-white text-slate-800 border border-slate-200/90 hover:border-cyan-400/70 font-semibold text-sm hover:-translate-y-0.5 transition-all duration-200 ease-out shadow-sm hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
             id="hero-secondary-cta"
           >
             <Play className="w-3.5 h-3.5 fill-current text-cyan-600 dark:text-cyan-400 transition-transform duration-200 group-hover:scale-110" />
@@ -216,24 +216,24 @@ Mutators Activated: ConditionalsBoundary, Math, InvertConditionals, ReturnValues
 
         {/* Developer Proof Micro-tags */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-mono dark:text-slate-400 text-slate-600">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-md dark:bg-slate-900/70 bg-white border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full dark:bg-slate-900/70 bg-white border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
             <span>Zero Hallucinations</span>
           </div>
           <span className="hidden sm:inline dark:text-slate-700 text-slate-300">•</span>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-md dark:bg-slate-900/70 bg-white border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full dark:bg-slate-900/70 bg-white border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200">
             <Terminal className="w-3.5 h-3.5 text-cyan-500" />
             <span>Headless Maven Sandbox</span>
           </div>
           <span className="hidden sm:inline dark:text-slate-700 text-slate-300">•</span>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-md dark:bg-slate-900/70 bg-white border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full dark:bg-slate-900/70 bg-white border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200">
             <Activity className="w-3.5 h-3.5 text-purple-500" />
             <span>PIT Mutation Verified</span>
           </div>
         </div>
 
         {/* Hero Interactive Code & Telemetry Showcase */}
-        <div className="mt-12 text-left rounded-2xl border border-slate-200 dark:border-slate-850 bg-white dark:bg-[#0a0f1a] shadow-xl dark:shadow-2xl overflow-hidden transition-all duration-300">
+        <div className="mt-12 text-left rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0a0f1a] shadow-xl shadow-slate-200/60 dark:shadow-2xl dark:shadow-black/40 overflow-hidden transition-all duration-300">
           {/* Top Window Navigation & Switcher */}
           <div className="px-4 sm:px-6 py-3.5 bg-slate-100/90 dark:bg-[#0d1322] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             {/* Window Controls & File Tab */}

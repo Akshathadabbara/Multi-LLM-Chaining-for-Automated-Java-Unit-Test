@@ -374,6 +374,9 @@ class RefinementService:
             instruction_coverage=latest_test_result.instruction_coverage if latest_test_result else None,
             method_coverage=latest_test_result.method_coverage if latest_test_result else None,
             class_coverage=latest_test_result.class_coverage if latest_test_result else None,
+            mutation_score=latest_test_result.mutation_score if latest_test_result else None,
+            killed_mutations=latest_test_result.killed_mutations if latest_test_result else None,
+            survived_mutations=latest_test_result.survived_mutations if latest_test_result else None,
             previous_refinements=[
                 {
                     "iteration": r.iteration,

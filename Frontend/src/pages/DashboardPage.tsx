@@ -11,7 +11,7 @@ import { RecentActivity } from '../components/dashboard/RecentActivity';
 import { PipelinePreview } from '../components/dashboard/PipelinePreview';
 import { ResearchOverview } from '../components/dashboard/ResearchOverview';
 import { DashboardModal } from '../components/dashboard/DashboardModal';
-import { projectApi } from '../services/projectApi';
+import { dashboardService } from '../services/dashboardService';
 import { FolderGit2, PlayCircle, FlaskConical, FileText } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -30,29 +30,66 @@ export const DashboardPage: React.FC = () => {
     description: '',
   });
 
-  // Real PostgreSQL count for projects
+  // Live PostgreSQL metrics & connectivity state
   const [projectsCount, setProjectsCount] = useState<number | string>('--');
-  const [isLoading, setIsLoading] = useState(true);
+  const [testRunsCount, setTestRunsCount] = useState<number | string>('--');
+  const [experimentsCount, setExperimentsCount] = useState<number | string>('--');
+  const [reportsCount, setReportsCount] = useState<number | string>('--');
+  const [dbStatus, setDbStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
 
   useEffect(() => {
     let isMounted = true;
-    projectApi
-      .list()
-      .then((res) => {
-        if (isMounted) {
-          setProjectsCount(res.total);
-          setIsLoading(false);
+
+    const fetchLiveDashboard = async () => {
+      try {
+        const [healthRes, metricsRes] = await Promise.allSettled([
+          dashboardService.getHealth(),
+          dashboardService.getLiveMetrics(),
+        ]);
+
+        if (!isMounted) return;
+
+        const healthOk =
+          healthRes.status === 'fulfilled' &&
+          healthRes.value.database === 'connected';
+
+        if (metricsRes.status === 'fulfilled') {
+          setProjectsCount(metricsRes.value.projects_count);
+          setTestRunsCount(metricsRes.value.test_runs_count);
+          setExperimentsCount(metricsRes.value.experiments_count);
+          setReportsCount(metricsRes.value.reports_count);
+          setDbStatus(
+            metricsRes.value.database_connected && (healthOk || healthRes.status === 'rejected')
+              ? 'connected'
+              : healthOk
+              ? 'connected'
+              : 'disconnected'
+          );
+        } else {
+          setProjectsCount('--');
+          setTestRunsCount('--');
+          setExperimentsCount('--');
+          setReportsCount('--');
+          setDbStatus(healthOk ? 'connected' : 'disconnected');
         }
-      })
-      .catch((err) => {
-        console.warn('[DashboardPage] Unable to fetch real project count:', err);
+      } catch (err) {
+        console.warn('[DashboardPage] Unable to fetch live PostgreSQL metrics:', err);
         if (isMounted) {
           setProjectsCount('--');
-          setIsLoading(false);
+          setTestRunsCount('--');
+          setExperimentsCount('--');
+          setReportsCount('--');
+          setDbStatus('disconnected');
         }
-      });
+      }
+    };
+
+    fetchLiveDashboard();
+    const intervalId = window.setInterval(fetchLiveDashboard, 15000);
+
     return () => {
       isMounted = false;
+      window.clearInterval(intervalId);
     };
   }, []);
 
@@ -73,6 +110,10 @@ export const DashboardPage: React.FC = () => {
       navigate('/new-analysis');
     } else if (title === 'Projects') {
       navigate('/projects');
+    } else if (title === 'Experiments') {
+      navigate('/experiments');
+    } else if (title === 'Reports') {
+      navigate('/reports');
     } else {
       openPlaceholder(title, description);
     }
@@ -118,14 +159,40 @@ export const DashboardPage: React.FC = () => {
             onViewProjects={() => navigate('/projects')}
           />
 
-          {/* 4 Summary Cards - Projects connected to PostgreSQL, unmeasured metrics strictly '--' */}
+          {/* 4 Live PostgreSQL Summary Cards */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
                 Workspace Metrics
               </h2>
-              <span className="text-[11px] font-mono text-cyan-400">
-                {isLoading ? 'Connecting PostgreSQL...' : 'PostgreSQL Connected'}
+              <span
+                className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border transition-colors ${
+                  dbStatus === 'connected'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30'
+                    : dbStatus === 'disconnected'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30'
+                    : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700'
+                }`}
+              >
+                <span className="relative flex h-2 w-2">
+                  {dbStatus === 'connected' && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  )}
+                  <span
+                    className={`relative inline-flex rounded-full h-2 w-2 ${
+                      dbStatus === 'connected'
+                        ? 'bg-emerald-500'
+                        : dbStatus === 'disconnected'
+                        ? 'bg-rose-500'
+                        : 'bg-slate-400 animate-pulse'
+                    }`}
+                  />
+                </span>
+                {dbStatus === 'connected'
+                  ? 'PostgreSQL Connected'
+                  : dbStatus === 'disconnected'
+                  ? 'PostgreSQL Disconnected'
+                  : 'Connecting PostgreSQL...'}
               </span>
             </div>
 
@@ -136,27 +203,35 @@ export const DashboardPage: React.FC = () => {
                 description="Java projects in PostgreSQL"
                 icon={FolderGit2}
                 accentColor="cyan"
+                status={dbStatus === 'connected' ? 'live' : dbStatus === 'disconnected' ? 'offline' : 'loading'}
+                onClick={() => navigate('/projects')}
               />
               <SummaryCard
                 title="Test Runs"
-                value="--"
+                value={String(testRunsCount)}
                 description="Automated test executions"
                 icon={PlayCircle}
                 accentColor="teal"
+                status={dbStatus === 'connected' ? 'live' : dbStatus === 'disconnected' ? 'offline' : 'loading'}
+                onClick={() => navigate('/results')}
               />
               <SummaryCard
                 title="Experiments"
-                value="--"
+                value={String(experimentsCount)}
                 description="Model comparison experiments"
                 icon={FlaskConical}
                 accentColor="indigo"
+                status={dbStatus === 'connected' ? 'live' : dbStatus === 'disconnected' ? 'offline' : 'loading'}
+                onClick={() => navigate('/experiments')}
               />
               <SummaryCard
                 title="Reports"
-                value="--"
+                value={String(reportsCount)}
                 description="Generated evaluation reports"
                 icon={FileText}
                 accentColor="amber"
+                status={dbStatus === 'connected' ? 'live' : dbStatus === 'disconnected' ? 'offline' : 'loading'}
+                onClick={() => navigate('/reports')}
               />
             </div>
           </section>

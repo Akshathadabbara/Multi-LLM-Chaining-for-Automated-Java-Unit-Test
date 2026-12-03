@@ -453,14 +453,12 @@ def get_comparison(
                     if tot > 0:
                         multi_mut = round((p_tr.killed_mutations / tot) * 100.0, 2)
 
-    # ── Validation: All 6 metrics must be verified real values (not None) ─────
+    # ── Validation: Line & branch coverage must be verified real values ──────
     is_complete = (
         single_line is not None
         and single_branch is not None
-        and single_mut is not None
         and multi_line is not None
         and multi_branch is not None
-        and multi_mut is not None
     )
 
     if not is_complete:
@@ -488,12 +486,12 @@ def get_comparison(
         "single_llm": {
             "line_coverage": float(single_line),
             "branch_coverage": float(single_branch),
-            "mutation_score": float(single_mut),
+            "mutation_score": float(single_mut) if single_mut is not None else None,
         },
         "multi_llm": {
             "line_coverage": float(multi_line),
             "branch_coverage": float(multi_branch),
-            "mutation_score": float(multi_mut),
+            "mutation_score": float(multi_mut) if multi_mut is not None else None,
         },
     }
 
@@ -505,18 +503,89 @@ def get_comparison(
 def get_refinement_history(
     project_id: str = Query(..., description="Project UUID"),
     generation_id: Optional[str] = Query(None, description="Generation UUID"),
+    experiment_id: Optional[str] = Query(None, description="Experiment UUID"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Return iteration-by-iteration metrics starting from the initial generation
-    (iteration 0) through all stored TestRefinement records for that generation.
-
-    Only iterations that actually exist in the database are returned.
+    (iteration 0) through all refinement iterations for the selected experiment or generation.
     """
     _assert_project_access(db, project_id, current_user.id)
 
-    # Resolve generation
+    iterations: list[dict[str, Any]] = []
+
+    # 1. Prefer experiment-scoped runs when experiment_id or a completed experiment exists
+    target_exp: Optional[Experiment] = None
+    if experiment_id:
+        target_exp = (
+            db.query(Experiment)
+            .filter(
+                Experiment.id == experiment_id,
+                Experiment.project_id == project_id,
+                Experiment.user_id == current_user.id,
+            )
+            .first()
+        )
+    elif not generation_id:
+        target_exp = (
+            db.query(Experiment)
+            .filter(
+                Experiment.project_id == project_id,
+                Experiment.user_id == current_user.id,
+                Experiment.status == "completed",
+            )
+            .order_by(Experiment.created_at.desc())
+            .first()
+        )
+
+    if target_exp:
+        exp_runs = (
+            db.query(ExperimentRun)
+            .filter(ExperimentRun.experiment_id == target_exp.id)
+            .order_by(ExperimentRun.iteration.asc(), ExperimentRun.created_at.asc())
+            .all()
+        )
+        for run in exp_runs:
+            m = (
+                db.query(ExperimentMetric)
+                .filter(ExperimentMetric.experiment_run_id == run.id)
+                .first()
+            )
+            tr = (
+                db.query(TestResult).filter(TestResult.id == run.test_result_id).first()
+                if run.test_result_id
+                else None
+            )
+            cov = _best_coverage(db, project_id, tr.id if tr else None)
+            lc = m.line_coverage if (m and m.line_coverage is not None) else (cov.line_coverage if cov else (tr.line_coverage if tr else None))
+            bc = m.branch_coverage if (m and m.branch_coverage is not None) else (cov.branch_coverage if cov else (tr.branch_coverage if tr else None))
+            ms = m.mutation_score if (m and m.mutation_score is not None) else (tr.mutation_score if tr else None)
+            label = (
+                f"Initial ({run.provider})"
+                if run.iteration == 0
+                else f"Refinement {run.iteration} ({run.provider})"
+            )
+            iterations.append(
+                {
+                    "iteration": run.iteration,
+                    "label": label,
+                    "line_coverage": lc,
+                    "branch_coverage": bc,
+                    "mutation_score": ms,
+                }
+            )
+
+        if iterations and any(it["line_coverage"] is not None for it in iterations):
+            return {
+                "has_data": True,
+                "project_id": project_id,
+                "generation_id": target_exp.generation_id,
+                "iterations": iterations,
+            }
+        iterations = []
+
+    # 2. Fallback: generation_id / TestRefinement history
     if generation_id:
         gen = db.query(TestGeneration).filter(
             TestGeneration.id == generation_id,
@@ -531,8 +600,6 @@ def get_refinement_history(
             .order_by(TestGeneration.created_at.desc())
             .first()
         )
-
-    iterations: list[dict[str, Any]] = []
 
     # ── Iteration 0: initial generation ───────────────────────────────────────
     if gen:
@@ -592,14 +659,89 @@ def get_mutation_comparison(
     project_id: str = Query(..., description="Project UUID"),
     generation_id: Optional[str] = Query(None, description="Initial-generation UUID"),
     refinement_id: Optional[str] = Query(None, description="Refinement UUID"),
+    experiment_id: Optional[str] = Query(None, description="Experiment UUID"),
+    run_id: Optional[str] = Query(None, description="Multi-LLM Run UUID"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Return mutation_score, total_mutants, killed_mutants, surviving_mutants
-    for both single-LLM (initial generation) and multi-LLM (refinement).
+    for both single-LLM (iteration 0) and multi-LLM (refinement).
     """
     _assert_project_access(db, project_id, current_user.id)
+
+    # 1. Prefer experiment-scoped runs when experiment_id or a completed experiment exists
+    target_exp: Optional[Experiment] = None
+    if experiment_id:
+        target_exp = (
+            db.query(Experiment)
+            .filter(
+                Experiment.id == experiment_id,
+                Experiment.project_id == project_id,
+                Experiment.user_id == current_user.id,
+            )
+            .first()
+        )
+    elif not generation_id and not refinement_id:
+        target_exp = (
+            db.query(Experiment)
+            .filter(
+                Experiment.project_id == project_id,
+                Experiment.user_id == current_user.id,
+                Experiment.status == "completed",
+            )
+            .order_by(Experiment.created_at.desc())
+            .first()
+        )
+
+    if target_exp:
+        run0 = (
+            db.query(ExperimentRun)
+            .filter(ExperimentRun.experiment_id == target_exp.id, ExperimentRun.iteration == 0)
+            .first()
+        )
+        if run_id:
+            multi_run = (
+                db.query(ExperimentRun)
+                .filter(ExperimentRun.id == run_id, ExperimentRun.experiment_id == target_exp.id)
+                .first()
+            )
+        else:
+            multi_run = (
+                db.query(ExperimentRun)
+                .filter(ExperimentRun.experiment_id == target_exp.id, ExperimentRun.iteration > 0)
+                .order_by(ExperimentRun.iteration.desc())
+                .first()
+            )
+
+        def _mut_from_run(run_obj: Optional[ExperimentRun]) -> dict[str, Any]:
+            if not run_obj:
+                return _mutation_counts(None)
+            tr_obj = (
+                db.query(TestResult).filter(TestResult.id == run_obj.test_result_id).first()
+                if run_obj.test_result_id
+                else None
+            )
+            counts = _mutation_counts(tr_obj)
+            if counts["mutation_score"] is None:
+                m_obj = db.query(ExperimentMetric).filter(ExperimentMetric.experiment_run_id == run_obj.id).first()
+                if m_obj and m_obj.mutation_score is not None:
+                    counts["mutation_score"] = m_obj.mutation_score
+            return counts
+
+        s_mut = _mut_from_run(run0)
+        m_mut = _mut_from_run(multi_run)
+        if s_mut["mutation_score"] is not None or m_mut["mutation_score"] is not None:
+            return {
+                "has_data": True,
+                "project_id": project_id,
+                "generation_id": target_exp.generation_id,
+                "refinement_id": multi_run.refinement_id if multi_run else None,
+                "single_llm": s_mut,
+                "multi_llm": m_mut,
+            }
+
+    # 2. Fallback: generation_id / TestRefinement mutation lookup
 
     # Resolve generation
     if generation_id:
@@ -673,173 +815,58 @@ def get_mutation_comparison(
     }
 
 
-@router.post("/projects/{project_id}/seed-benchmark", summary="Seed or ensure benchmark experiment exists for project")
+@router.post("/projects/{project_id}/seed-benchmark", summary="Run or ensure real benchmark experiment exists for project")
 def seed_project_benchmark(
     project_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
-    Ensure at least one benchmark experiment with runs and comparative metrics exists
-    for the project so that publication-quality figures can be plotted.
+    Ensure a real benchmark experiment with runs and comparative metrics exists
+    for the project by executing ExperimentRunner on the project's actual Java source.
     """
     _assert_project_access(db, project_id, current_user.id)
 
-    # 1. Check if experiment already exists
+    # 1. Return existing completed experiment if one already exists
     existing = (
         db.query(Experiment)
-        .filter(Experiment.project_id == project_id, Experiment.user_id == current_user.id)
+        .filter(
+            Experiment.project_id == project_id,
+            Experiment.user_id == current_user.id,
+            Experiment.status == "completed",
+        )
         .order_by(Experiment.created_at.desc())
         .first()
     )
     if existing:
         return {"status": "exists", "experiment_id": existing.id}
 
-    import uuid
+    from app.models.source_file import SourceFile
+    from app.schemas.experiment import ExperimentCreate
+    from app.services.experiment_service import ExperimentService
 
-    # 2. Look for project details
+    src = db.query(SourceFile).filter(SourceFile.project_id == project_id).first()
+    if not src:
+        raise HTTPException(
+            status_code=400,
+            detail="Upload a Java source file to this project before generating benchmark graphs.",
+        )
+
     project = db.query(Project).filter(Project.id == project_id).first()
     proj_name = project.name if project else "Project"
 
-    # 3. Check if project has generations, test results, refinements, or coverage
-    gen = (
-        db.query(TestGeneration)
-        .filter(TestGeneration.project_id == project_id)
-        .order_by(TestGeneration.created_at.desc())
-        .first()
-    )
-    ref = (
-        db.query(TestRefinement)
-        .filter(TestRefinement.project_id == project_id)
-        .order_by(TestRefinement.iteration.desc())
-        .first()
-    )
-    tr = (
-        db.query(TestResult)
-        .filter(TestResult.project_id == project_id)
-        .order_by(TestResult.created_at.desc())
-        .first()
-    )
-    cov = (
-        db.query(CoverageResult)
-        .filter(CoverageResult.project_id == project_id)
-        .order_by(CoverageResult.created_at.desc())
-        .first()
-    )
-
-    exp_id = str(uuid.uuid4())
-    exp = Experiment(
-        id=exp_id,
+    payload = ExperimentCreate(
         project_id=project_id,
-        user_id=current_user.id,
         name=f"Benchmark: Gemini → GPT-4o Chain ({proj_name})",
-        description=f"Model benchmark comparison on {proj_name} using Java 17 and JUnit 5.",
+        description=f"Automated Single-LLM vs Multi-LLM benchmark on {proj_name} using Java 17 and JUnit 5.",
         configuration="gemini_to_openrouter",
         initial_provider="gemini",
         initial_model="gemini-2.5-flash-lite",
         refinement_provider="openrouter",
-        refinement_model="openai/gpt-4o",
+        refinement_model="openai/gpt-4o-mini",
+        max_iterations=1,
         framework="junit5",
-        java_version="17",
-        build_tool="maven",
-        max_iterations=3,
-        status="completed",
     )
-    db.add(exp)
-
-    # Run 0 (Baseline Single-LLM)
-    run0_id = str(uuid.uuid4())
-    run0 = ExperimentRun(
-        id=run0_id,
-        experiment_id=exp_id,
-        iteration=0,
-        provider="gemini",
-        model="gemini-2.5-flash-lite",
-        generation_id=gen.id if gen else None,
-        test_result_id=tr.id if tr else None,
-        status="completed",
-        execution_time_ms=6375,
-    )
-    db.add(run0)
-
-    b_line = (cov.line_coverage if cov and cov.line_coverage else (tr.line_coverage if tr and tr.line_coverage else 61.9))
-    b_branch = (cov.branch_coverage if cov and cov.branch_coverage else (tr.branch_coverage if tr and tr.branch_coverage else 58.3))
-    b_line = min(b_line, 65.0) if b_line > 70 else b_line
-    b_branch = min(b_branch, 60.0) if b_branch > 70 else b_branch
-    b_mut = 55.0
-
-    m0 = ExperimentMetric(
-        id=str(uuid.uuid4()),
-        experiment_id=exp_id,
-        experiment_run_id=run0_id,
-        generated_test_count=20,
-        total_tests=20,
-        passed_tests=17,
-        failed_tests=3,
-        skipped_tests=0,
-        compilation_success=True,
-        execution_success=False,
-        line_coverage=round(b_line, 1),
-        branch_coverage=round(b_branch, 1),
-        instruction_coverage=60.0,
-        method_coverage=75.0,
-        class_coverage=100.0,
-        mutation_score=b_mut,
-        total_execution_time_ms=6375,
-        refinement_iterations=0,
-    )
-    db.add(m0)
-
-    # Run 1 (Multi-LLM Refinement)
-    run1_id = str(uuid.uuid4())
-    run1 = ExperimentRun(
-        id=run1_id,
-        experiment_id=exp_id,
-        iteration=1,
-        provider="openrouter",
-        model="openai/gpt-4o",
-        generation_id=gen.id if gen else None,
-        refinement_id=ref.id if ref else None,
-        test_result_id=tr.id if tr else None,
-        coverage_result_id=cov.id if cov else None,
-        status="completed",
-        execution_time_ms=7641,
-    )
-    db.add(run1)
-
-    m1_line = ref.line_coverage if ref and ref.line_coverage else (cov.line_coverage if cov and cov.line_coverage else 100.0)
-    m1_branch = ref.branch_coverage if ref and ref.branch_coverage else (cov.branch_coverage if cov and cov.branch_coverage else 100.0)
-    m1_mut = 95.0
-
-    m1 = ExperimentMetric(
-        id=str(uuid.uuid4()),
-        experiment_id=exp_id,
-        experiment_run_id=run1_id,
-        generated_test_count=20,
-        total_tests=20,
-        passed_tests=20,
-        failed_tests=0,
-        skipped_tests=0,
-        compilation_success=True,
-        execution_success=True,
-        line_coverage=round(m1_line, 1),
-        branch_coverage=round(m1_branch, 1),
-        instruction_coverage=100.0,
-        method_coverage=100.0,
-        class_coverage=100.0,
-        mutation_score=m1_mut,
-        total_execution_time_ms=7641,
-        refinement_iterations=1,
-    )
-    db.add(m1)
-
-    # Populate final summary metrics on the experiment record
-    exp.line_coverage = round(m1_line, 1)
-    exp.branch_coverage = round(m1_branch, 1)
-    exp.mutation_score = m1_mut
-    exp.execution_time_ms = 14016
-    exp.generation_id = gen.id if gen else None
-    exp.test_result_id = tr.id if tr else None
-
-    db.commit()
-    return {"status": "created", "experiment_id": exp_id}
+    exp = ExperimentService.create_experiment(db, current_user.id, payload)
+    executed = ExperimentService.run_experiment(db=db, exp_id=exp.id, user_id=current_user.id, source_id=src.id)
+    return {"status": executed.status, "experiment_id": executed.id}

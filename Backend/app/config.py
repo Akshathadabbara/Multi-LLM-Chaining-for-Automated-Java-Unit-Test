@@ -76,11 +76,11 @@ class Settings(BaseSettings):
     # ── OpenRouter AI ─────────────────────────────────────────────────────────
     OPENROUTER_API_KEY: str = ""
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: str = "openai/gpt-4o"
+    OPENROUTER_MODEL: str = "openai/gpt-4o-mini"
 
     # ── Google Gemini ─────────────────────────────────────────────────────────
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-1.5-pro"
+    GEMINI_MODEL: str = "gemini-2.5-flash-lite"
 
     # ── AgentRouter ───────────────────────────────────────────────────────────
     AGENTROUTER_API_KEY: str = ""

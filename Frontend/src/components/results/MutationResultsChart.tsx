@@ -26,8 +26,8 @@ import type { MutationComparisonResponse } from '../../services/resultsApi';
 import { ResearchFigureModal } from './ResearchFigureModal';
 import { FigureExportButton } from './FigureExportButton';
 
-const SINGLE_COLOR = '#22d3ee';
-const MULTI_COLOR  = '#818cf8';
+const SINGLE_COLOR = '#3b82f6'; // Blue-500 for Single-LLM
+const MULTI_COLOR  = '#10b981'; // Emerald-500 (Green) for Multi-LLM
 
 const FIGURE_CAPTION =
   'Comparison of mutation-testing performance between Single-LLM and Multi-LLM approaches.';
@@ -126,7 +126,7 @@ export const MutationResultsChartInner: React.FC<{
             />
             {!paperMode && <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />}
             <Legend wrapperStyle={{ fontSize: 11, color: axisColor }} />
-            <Bar dataKey="Single-LLM" fill={SINGLE_COLOR} radius={[3, 3, 0, 0]} maxBarSize={60}>
+            <Bar dataKey="Single-LLM" fill={SINGLE_COLOR} radius={[3, 3, 0, 0]} maxBarSize={60} isAnimationActive={true} animationDuration={900} animationEasing="ease-out">
               <LabelList
                 dataKey="Single-LLM"
                 position="top"
@@ -134,7 +134,7 @@ export const MutationResultsChartInner: React.FC<{
                 style={{ fill: paperMode ? '#1a1a1a' : '#94a3b8', fontSize: 10 }}
               />
             </Bar>
-            <Bar dataKey="Multi-LLM" fill={MULTI_COLOR} radius={[3, 3, 0, 0]} maxBarSize={60}>
+            <Bar dataKey="Multi-LLM" fill={MULTI_COLOR} radius={[3, 3, 0, 0]} maxBarSize={60} isAnimationActive={true} animationDuration={900} animationEasing="ease-out">
               <LabelList
                 dataKey="Multi-LLM"
                 position="top"
@@ -184,7 +184,7 @@ export const MutationResultsChartInner: React.FC<{
             />
             {!paperMode && <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />}
             <Legend wrapperStyle={{ fontSize: 11, color: axisColor }} />
-            <Bar dataKey="Single-LLM" fill={SINGLE_COLOR} radius={[3, 3, 0, 0]} maxBarSize={48}>
+            <Bar dataKey="Single-LLM" fill={SINGLE_COLOR} radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={true} animationDuration={900} animationEasing="ease-out">
               <LabelList
                 dataKey="Single-LLM"
                 position="top"
@@ -192,7 +192,7 @@ export const MutationResultsChartInner: React.FC<{
                 style={{ fill: paperMode ? '#1a1a1a' : '#94a3b8', fontSize: 10 }}
               />
             </Bar>
-            <Bar dataKey="Multi-LLM" fill={MULTI_COLOR} radius={[3, 3, 0, 0]} maxBarSize={48}>
+            <Bar dataKey="Multi-LLM" fill={MULTI_COLOR} radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={true} animationDuration={900} animationEasing="ease-out">
               <LabelList
                 dataKey="Multi-LLM"
                 position="top"
@@ -212,10 +212,10 @@ export const MutationResultsChart: React.FC<Props> = ({ data, loading, error }) 
   const captureRef = useRef<HTMLDivElement>(null);
 
   return (
-    <section className="rounded-2xl bg-[#090d16] border border-slate-800/70 p-6 space-y-4">
+    <section className="rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200 dark:border-slate-800/70 p-6 space-y-4 shadow-xs">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Mutation Score and Surviving Mutants
           </h3>
         </div>
@@ -227,8 +227,8 @@ export const MutationResultsChart: React.FC<Props> = ({ data, loading, error }) 
                 type="button"
                 onClick={() => setModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
-                           bg-emerald-950/60 text-emerald-300 border border-emerald-800/50
-                           hover:bg-emerald-900/60 transition-all cursor-pointer"
+                           bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50
+                           hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 View Figure

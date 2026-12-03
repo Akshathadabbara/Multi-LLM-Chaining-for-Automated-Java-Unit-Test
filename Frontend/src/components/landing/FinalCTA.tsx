@@ -38,7 +38,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onGetStartedClick }) => {
               <button
                 type="button"
                 onClick={onGetStartedClick}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 font-bold text-sm active:scale-[0.98] transition-all shadow-md hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 dark:from-cyan-500 dark:via-teal-500 dark:to-emerald-500 dark:hover:from-cyan-400 dark:hover:to-emerald-400 text-white dark:text-slate-950 font-bold text-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 ease-out shadow-lg shadow-cyan-600/25 hover:shadow-xl hover:shadow-cyan-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
                 id="final-cta-btn"
               >
                 <span>Get Started</span>

@@ -134,11 +134,13 @@ def run_mutation_testing(source_code: str, test_code: str) -> PITResult:
             cwd=tmpdir,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=settings.JAVA_EXECUTION_TIMEOUT_SECONDS,
             env=env,
         )
 
-        output = proc.stdout + proc.stderr
+        output = (proc.stdout or "") + (proc.stderr or "")
 
         # First check for XML report (either direct or under timestamp subdir)
         import glob

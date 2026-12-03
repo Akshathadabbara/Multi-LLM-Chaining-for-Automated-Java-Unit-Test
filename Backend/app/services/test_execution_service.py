@@ -72,6 +72,9 @@ class TestExecutionService:
         source = None
         if gen.source_file_id:
             source = SourceAnalysisService.get_source(db, project_id, gen.source_file_id)
+        if not source:
+            sources = SourceAnalysisService.list_sources(db, project_id)
+            source = sources[0] if sources else None
         source_code = source.source_code if source else ""
 
         # ── Check toolchain availability ──────────────────────────────────────

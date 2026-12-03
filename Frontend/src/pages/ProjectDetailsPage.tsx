@@ -148,6 +148,7 @@ export const ProjectDetailsPage: React.FC = () => {
   const [maxIterations, setMaxIterations] = useState<number>(3);
   const [refinementProvider, setRefinementProvider] = useState<'openrouter' | 'agentrouter' | 'gemini'>('openrouter');
   const [isRefining, setIsRefining] = useState(false);
+  const [refinementProgress, setRefinementProgress] = useState<number>(0);
   const [refinementStatusText, setRefinementStatusText] = useState<string>('');
   const [refinementError, setRefinementError] = useState<string | null>(null);
   const [selectedCodeIteration, setSelectedCodeIteration] = useState<number>(0);
@@ -706,6 +707,7 @@ export const ProjectDetailsPage: React.FC = () => {
       return;
     }
     setIsRefining(true);
+    setRefinementProgress(0);
     setRefinementError(null);
     const providerLabel =
       refinementProvider === 'gemini'
@@ -714,6 +716,15 @@ export const ProjectDetailsPage: React.FC = () => {
           ? 'AgentRouter (gpt-4o)'
           : 'OpenRouter (GPT-4o)';
     setRefinementStatusText(`Generating refinement with ${providerLabel}...`);
+
+    const progressTimer = setInterval(() => {
+      setRefinementProgress((prev) => {
+        if (prev < 30) return prev + 4;
+        if (prev < 65) return prev + 2;
+        if (prev < 93) return prev + 1;
+        return 93;
+      });
+    }, 350);
 
     const step1 = setTimeout(() => setRefinementStatusText('Running Maven compile...'), 3500);
     const step2 = setTimeout(() => setRefinementStatusText('Running JUnit 5 test execution...'), 7000);
@@ -732,9 +743,11 @@ export const ProjectDetailsPage: React.FC = () => {
         provider: refinementProvider,
       });
 
+      clearInterval(progressTimer);
       clearTimeout(step1);
       clearTimeout(step2);
       clearTimeout(step3);
+      setRefinementProgress(100);
       setRefinementStatusText(`Refinement loop complete! Status: ${res.final_status}`);
 
       // Reload updated refinements from PostgreSQL
@@ -755,16 +768,22 @@ export const ProjectDetailsPage: React.FC = () => {
         // Optional
       }
     } catch (err: unknown) {
+      clearInterval(progressTimer);
       clearTimeout(step1);
       clearTimeout(step2);
       clearTimeout(step3);
       console.error('Refinement failed:', err);
       const msg = err instanceof Error ? err.message : `Refinement failed with ${providerLabel}. Check gateway configuration in Settings.`;
       setRefinementError(msg);
+      setRefinementProgress(0);
       setRefinementStatusText('Refinement failed.');
     } finally {
+      clearInterval(progressTimer);
       setIsRefining(false);
-      setTimeout(() => setRefinementStatusText(''), 4000);
+      setTimeout(() => {
+        setRefinementStatusText('');
+        setRefinementProgress(0);
+      }, 4000);
     }
   };
 
@@ -1947,30 +1966,30 @@ public class Calculator {
                       return (
                         <div
                           key={classIdx}
-                          className="rounded-2xl border border-slate-800 bg-[#090d16] overflow-hidden shadow-lg transition-all"
+                          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090d16] overflow-hidden shadow-sm dark:shadow-lg transition-all"
                         >
                           {/* Class Header */}
                           <div
                             onClick={() => toggleClassExpansion(classIdx)}
-                            className="p-4 bg-slate-900/60 flex items-center justify-between cursor-pointer hover:bg-slate-900/90 transition-colors border-b border-slate-800"
+                            className="p-4 bg-slate-50/90 hover:bg-slate-100/80 dark:bg-slate-900/60 dark:hover:bg-slate-900/90 flex items-center justify-between cursor-pointer transition-colors border-b border-slate-200 dark:border-slate-800"
                           >
                             <div className="flex items-center gap-3">
-                              <span className="text-slate-400">
-                                {isExpanded ? <ChevronDown className="w-4 h-4 text-cyan-400" /> : <ChevronRight className="w-4 h-4" />}
+                              <span className="text-slate-500 dark:text-slate-400">
+                                {isExpanded ? <ChevronDown className="w-4 h-4 text-cyan-600 dark:text-cyan-400" /> : <ChevronRight className="w-4 h-4" />}
                               </span>
-                              <span className="text-base font-bold text-white font-mono">{cls.name}</span>
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-cyan-950 border border-cyan-800 text-cyan-300">
+                              <span className="text-base font-bold text-slate-900 dark:text-white font-mono">{cls.name}</span>
+                              <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-950 dark:border-cyan-800 dark:text-cyan-300 font-semibold">
                                 {cls.type || 'class'}
                               </span>
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                                 {cls.visibility || 'public'}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-4 text-xs font-mono text-slate-400">
-                              <span>Methods: <strong className="text-teal-400">{cls.methods?.length ?? 0}</strong></span>
-                              <span>Constructors: <strong className="text-indigo-400">{cls.constructors?.length ?? 0}</strong></span>
-                              <span>Fields: <strong className="text-slate-300">{cls.fields?.length ?? 0}</strong></span>
+                            <div className="flex items-center gap-4 text-xs font-mono text-slate-600 dark:text-slate-400">
+                              <span>Methods: <strong className="text-teal-600 dark:text-teal-400">{cls.methods?.length ?? 0}</strong></span>
+                              <span>Constructors: <strong className="text-indigo-600 dark:text-indigo-400">{cls.constructors?.length ?? 0}</strong></span>
+                              <span>Fields: <strong className="text-slate-800 dark:text-slate-300">{cls.fields?.length ?? 0}</strong></span>
                             </div>
                           </div>
 
@@ -2298,10 +2317,10 @@ public class Calculator {
 
                   {/* Generation History Drawer / Table */}
                   {generationsHistory.length > 1 && (
-                    <div className="rounded-xl border border-slate-800/80 bg-[#080c14] p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-mono font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                          <History className="w-3.5 h-3.5 text-slate-500" />
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#080c14] p-5 space-y-3 shadow-sm dark:shadow-none">
+                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/70 pb-3">
+                        <h4 className="text-xs font-mono font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                          <History className="w-3.5 h-3.5 text-cyan-600 dark:text-slate-500" />
                           Generation History ({generationsHistory.length})
                         </h4>
                         <span className="text-[11px] text-slate-500 font-mono">Click any run to view</span>
@@ -2309,49 +2328,49 @@ public class Calculator {
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs font-mono">
                           <thead>
-                            <tr className="border-b border-slate-800 text-slate-500 text-[11px]">
-                              <th className="pb-2">Generation ID</th>
-                              <th className="pb-2">Provider</th>
-                              <th className="pb-2">Model</th>
-                              <th className="pb-2">Status</th>
-                              <th className="pb-2">Iteration</th>
-                              <th className="pb-2">Created Date</th>
-                              <th className="pb-2 text-right">Action</th>
+                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-[11px]">
+                              <th className="pb-2.5">Generation ID</th>
+                              <th className="pb-2.5">Provider</th>
+                              <th className="pb-2.5">Model</th>
+                              <th className="pb-2.5">Status</th>
+                              <th className="pb-2.5">Iteration</th>
+                              <th className="pb-2.5">Created Date</th>
+                              <th className="pb-2.5 text-right">Action</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/50">
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                             {generationsHistory.map((item) => (
                               <tr
                                 key={item.generation_id}
-                                className={`hover:bg-slate-900/60 transition-colors ${generationResult.generation_id === item.generation_id ? 'bg-cyan-950/20' : ''
+                                className={`hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors ${generationResult.generation_id === item.generation_id ? 'bg-cyan-50/70 dark:bg-cyan-950/20' : ''
                                   }`}
                               >
-                                <td className="py-2.5 text-slate-300 font-mono text-[11px]">
+                                <td className="py-2.5 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                                   {item.generation_id.slice(0, 8)}...
                                 </td>
-                                <td className="py-2.5 text-cyan-400 capitalize">{item.provider}</td>
-                                <td className="py-2.5 text-slate-400">{item.model}</td>
+                                <td className="py-2.5 text-cyan-600 dark:text-cyan-400 capitalize font-medium">{item.provider}</td>
+                                <td className="py-2.5 text-slate-600 dark:text-slate-400">{item.model}</td>
                                 <td className="py-2.5">
-                                  <span className={`px-1.5 py-0.5 rounded text-[10px] ${item.status === 'generated'
-                                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${item.status === 'generated'
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
                                       : item.status === 'invalid_generation'
-                                        ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                                        : 'bg-rose-950 text-rose-300 border border-rose-800'
+                                        ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
+                                        : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
                                     }`}>
                                     {item.status}
                                   </span>
                                 </td>
-                                <td className="py-2.5 text-slate-400">{item.iteration || 0}</td>
-                                <td className="py-2.5 text-slate-400 text-[11px]">
+                                <td className="py-2.5 text-slate-600 dark:text-slate-400">{item.iteration || 0}</td>
+                                <td className="py-2.5 text-slate-500 dark:text-slate-400 text-[11px]">
                                   {new Date(item.created_at).toLocaleString()}
                                 </td>
                                 <td className="py-2.5 text-right">
                                   <button
                                     type="button"
                                     onClick={() => setGenerationResult(item)}
-                                    className={`px-2 py-1 rounded text-[11px] cursor-pointer transition-colors ${generationResult.generation_id === item.generation_id
-                                        ? 'bg-cyan-500 text-slate-950 font-semibold'
-                                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] cursor-pointer transition-all ${generationResult.generation_id === item.generation_id
+                                        ? 'bg-cyan-600 text-white dark:bg-cyan-500 dark:text-slate-950 font-semibold shadow-xs'
+                                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300'
                                       }`}
                                   >
                                     {generationResult.generation_id === item.generation_id ? 'Viewing' : 'View'}
@@ -2387,7 +2406,7 @@ public class Calculator {
                   type="button"
                   onClick={handleRunTests}
                   disabled={isExecuting || (!generationResult && refinementHistory.length === 0)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-950/30"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 dark:from-cyan-500 dark:to-teal-500 dark:hover:from-cyan-400 dark:hover:to-teal-400 text-white dark:text-slate-950 font-bold text-xs hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer shadow-md shadow-cyan-600/20 hover:shadow-lg hover:shadow-cyan-500/30"
                 >
                   {isExecuting ? (
                     <>
@@ -2432,12 +2451,12 @@ public class Calculator {
 
               {/* Compilation Failure Warning */}
               {executionResult && !executionResult.compile_success && (
-                <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800 text-rose-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                   <div className="flex items-start gap-3">
-                    <XCircle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
+                    <XCircle className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                     <div className="space-y-1">
-                      <strong className="block font-mono text-sm">Compilation Failed</strong>
-                      <span className="text-rose-300/80 block">
+                      <strong className="block font-mono text-sm text-rose-900 dark:text-rose-100">Compilation Failed</strong>
+                      <span className="text-rose-700 dark:text-rose-300/80 block">
                         Maven failed to compile the test suite. Use Console Output to inspect compiler errors or click Auto-Fix to repair with AI Refinement.
                       </span>
                     </div>
@@ -2449,14 +2468,14 @@ public class Calculator {
                         setIsOutputExpanded(true);
                         setOutputTab('console');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-mono text-[11px] transition-colors cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-100/70 text-rose-700 border border-rose-300 dark:bg-rose-900/50 dark:hover:bg-rose-900 dark:text-rose-200 dark:border-rose-700/60 font-mono text-[11px] font-semibold transition-all cursor-pointer shadow-2xs"
                     >
                       Console Output
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('refinement')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-bold text-[11px] transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 dark:from-cyan-500 dark:to-teal-500 dark:hover:from-cyan-400 dark:hover:to-teal-400 text-white dark:text-slate-950 font-bold text-[11px] transition-all cursor-pointer shadow-sm hover:-translate-y-0.5"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Auto-Fix with AI Refinement</span>
@@ -2467,25 +2486,25 @@ public class Calculator {
 
               {/* METRICS DISPLAY (Section 19) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 font-mono text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Compilation</span>
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Compilation</span>
                   <div className="flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${!executionResult ? 'bg-slate-600' :
-                        executionResult.compile_success ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${!executionResult ? 'bg-slate-400 dark:bg-slate-600' :
+                        executionResult.compile_success ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
                       }`} />
-                    <span className={`text-sm font-bold tracking-wide ${!executionResult ? 'text-slate-500' :
-                        executionResult.compile_success ? 'text-emerald-400' : 'text-rose-400'
+                    <span className={`text-sm font-extrabold tracking-wide ${!executionResult ? 'text-slate-400 dark:text-slate-500' :
+                        executionResult.compile_success ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                       }`}>
                       {!executionResult ? '--' : executionResult.compile_success ? 'SUCCESS' : 'FAILED'}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Test Status</span>
-                  <span className={`text-sm font-bold block truncate tracking-wide ${!executionResult ? 'text-slate-500' :
-                      executionResult.execution_success ? 'text-emerald-400' :
-                        executionResult.status === 'compilation_failed' ? 'text-amber-400' : 'text-rose-400'
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Test Status</span>
+                  <span className={`text-sm font-extrabold block truncate tracking-wide ${!executionResult ? 'text-slate-400 dark:text-slate-500' :
+                      executionResult.execution_success ? 'text-emerald-600 dark:text-emerald-400' :
+                        executionResult.status === 'compilation_failed' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
                     }`}>
                     {!executionResult
                       ? '--'
@@ -2495,38 +2514,38 @@ public class Calculator {
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Total Tests</span>
-                  <span className="text-white text-sm font-bold block">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Total Tests</span>
+                  <span className="text-slate-900 dark:text-white text-base font-extrabold tabular-nums block">
                     {executionResult ? (executionResult.total_tests ?? executionResult.tests_total ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Passed</span>
-                  <span className="text-emerald-400 text-sm font-bold block">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-300 dark:hover:border-emerald-700/70 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Passed</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-base font-extrabold tabular-nums block">
                     {executionResult ? (executionResult.passed_tests ?? executionResult.tests_passed ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Failed</span>
-                  <span className={`text-sm font-bold block ${executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-400' : 'text-slate-400'
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Failed</span>
+                  <span className={`text-base font-extrabold tabular-nums block ${executionResult && (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-400'
                     }`}>
                     {executionResult ? (executionResult.failed_tests ?? executionResult.tests_failed ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Skipped</span>
-                  <span className="text-slate-400 text-sm font-bold block">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 ease-out">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Skipped</span>
+                  <span className="text-slate-700 dark:text-slate-400 text-base font-extrabold tabular-nums block">
                     {executionResult ? (executionResult.skipped_tests ?? executionResult.tests_skipped ?? 0) : '--'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5 shadow-md col-span-2 sm:col-span-1">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Execution Time</span>
-                  <span className="text-cyan-400 text-sm font-bold block">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-cyan-300 dark:hover:border-cyan-700/70 transition-all duration-200 ease-out col-span-2 sm:col-span-1">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Execution Time</span>
+                  <span className="text-cyan-600 dark:text-cyan-400 text-base font-extrabold tabular-nums block">
                     {executionResult ? `${executionResult.execution_time_ms} ms` : '--'}
                   </span>
                 </div>
@@ -2543,33 +2562,33 @@ public class Calculator {
               ) : (
                 <div className="space-y-4">
                   {/* EXPANDABLE TEST EXECUTION OUTPUT UI (Sections 22 & 23) */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#090d16] overflow-hidden shadow-xl">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090d16] overflow-hidden shadow-sm dark:shadow-xl">
                     <div
                       onClick={() => setIsOutputExpanded(!isOutputExpanded)}
-                      className="p-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between cursor-pointer hover:bg-slate-900 transition-colors"
+                      className="p-4 bg-slate-50/90 hover:bg-slate-100/80 dark:bg-slate-900/70 dark:hover:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-slate-400">
-                          {isOutputExpanded ? <ChevronDown className="w-4 h-4 text-cyan-400" /> : <ChevronRight className="w-4 h-4" />}
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {isOutputExpanded ? <ChevronDown className="w-4 h-4 text-cyan-600 dark:text-cyan-400" /> : <ChevronRight className="w-4 h-4" />}
                         </span>
-                        <span className="font-mono font-bold text-xs text-white uppercase tracking-wider">
+                        <span className="font-mono font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
                           Test Execution Output
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3 text-xs font-mono">
-                        <span className="flex items-center gap-1 text-emerald-400">
+                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Passed: {executionResult.passed_tests ?? executionResult.tests_passed ?? 0}
                         </span>
-                        <span className="flex items-center gap-1 text-rose-400">
+                        <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium">
                           <XCircle className="w-3.5 h-3.5" />
                           Failed: {executionResult.failed_tests ?? executionResult.tests_failed ?? 0}
                         </span>
-                        <span className="flex items-center gap-1 text-slate-400">
+                        <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
                           Skipped: {executionResult.skipped_tests ?? executionResult.tests_skipped ?? 0}
                         </span>
-                        <span className="flex items-center gap-1 text-amber-400">
+                        <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
                           Errors: {executionResult.error_count ?? executionResult.tests_errored ?? 0}
                         </span>
                       </div>
@@ -2647,35 +2666,35 @@ public class Calculator {
                                 </table>
                               </div>
                             ) : (
-                              <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3 text-xs font-mono">
+                              <div className="p-4 rounded-xl bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-3 text-xs font-mono">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="text-slate-300">
+                                  <span className="text-slate-600 dark:text-slate-300">
                                     Execution status:{' '}
-                                    <strong className={executionResult.execution_success ? 'text-emerald-400' : 'text-amber-400'}>
+                                    <strong className={executionResult.execution_success ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
                                       {executionResult.status}
                                     </strong>
                                   </span>
-                                  <span className="text-slate-400">
-                                    Time: <strong className="text-cyan-400">{executionResult.execution_time_ms} ms</strong>
+                                  <span className="text-slate-500 dark:text-slate-400">
+                                    Time: <strong className="text-cyan-600 dark:text-cyan-400">{executionResult.execution_time_ms} ms</strong>
                                   </span>
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 text-[11px]">
                                   <div>
                                     <span className="text-slate-500">Tests: </span>
-                                    <span className="text-slate-200 font-semibold">
+                                    <span className="text-slate-900 dark:text-slate-200 font-semibold">
                                       {executionResult.passed_tests ?? executionResult.tests_passed ?? 0}/
                                       {executionResult.total_tests ?? executionResult.tests_total ?? 0} passed
                                     </span>
                                   </div>
                                   <div>
                                     <span className="text-slate-500">Line Cov: </span>
-                                    <span className="text-cyan-400 font-semibold">
+                                    <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
                                       {executionResult.line_coverage != null ? `${executionResult.line_coverage.toFixed(1)}%` : '—'}
                                     </span>
                                   </div>
                                   <div>
                                     <span className="text-slate-500">Branch Cov: </span>
-                                    <span className="text-teal-400 font-semibold">
+                                    <span className="text-teal-600 dark:text-teal-400 font-semibold">
                                       {executionResult.branch_coverage != null ? `${executionResult.branch_coverage.toFixed(1)}%` : '—'}
                                     </span>
                                   </div>
@@ -2684,7 +2703,7 @@ public class Calculator {
                                     <button
                                       type="button"
                                       onClick={() => setOutputTab('console')}
-                                      className="text-cyan-400 hover:underline cursor-pointer"
+                                      className="text-cyan-600 dark:text-cyan-400 hover:underline font-semibold cursor-pointer"
                                     >
                                       View Console Output
                                     </button>
@@ -2976,15 +2995,15 @@ public class Calculator {
           {activeTab === 'refinement' && (
             <div className="space-y-6">
               {/* Header Card with Settings & Trigger */}
-              <div className="rounded-2xl bg-[#090d16] border border-slate-800 p-6 shadow-xl space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div>
+              <div className="rounded-2xl bg-white dark:bg-[#090d16] border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm dark:shadow-xl space-y-5">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                  <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-wider">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/25 uppercase tracking-wider">
                         Phase 5 Multi-LLM Chaining
                       </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-[11px] font-mono text-slate-400">
+                      <span className="text-slate-300 dark:text-slate-600">•</span>
+                      <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 font-medium">
                         {refinementProvider === 'gemini'
                           ? 'Google Gemini (2.5 Flash)'
                           : refinementProvider === 'agentrouter'
@@ -2992,25 +3011,25 @@ public class Calculator {
                             : 'OpenRouter (GPT-4o)'}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2 mt-1">
-                      <Layers className="w-5 h-5 text-indigo-400" />
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white font-mono uppercase tracking-wider flex items-center gap-2 pt-0.5">
+                      <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                       <span>TEST REFINEMENT</span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                       Iteratively heals failing tests and expands JaCoCo edge case branch coverage using real execution feedback and multi-model feedback chaining.
                     </p>
                   </div>
 
                   {/* Refinement Configuration & Action Controls */}
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 bg-[#04060a] px-3 py-1.5 rounded-xl border border-slate-800 font-mono text-xs">
-                      <span className="text-slate-400">Refine Model:</span>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div className="h-10 flex items-center gap-2 bg-slate-50 dark:bg-[#04060a] px-3 rounded-xl border border-slate-200 dark:border-slate-800 font-mono text-xs shadow-2xs">
+                      <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Refine Model:</span>
                       <select
                         aria-label="Refinement Provider"
                         value={refinementProvider}
                         onChange={(e) => setRefinementProvider(e.target.value as 'openrouter' | 'agentrouter' | 'gemini')}
                         disabled={isRefining}
-                        className="bg-slate-900 text-cyan-300 font-bold px-2 py-0.5 rounded border border-slate-700 outline-none cursor-pointer"
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-cyan-300 font-semibold px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 outline-none focus:border-cyan-500 transition-colors cursor-pointer"
                       >
                         <option value="gemini">Google Gemini (2.5 Flash)</option>
                         <option value="openrouter">OpenRouter (GPT-4o)</option>
@@ -3018,14 +3037,14 @@ public class Calculator {
                       </select>
                     </div>
 
-                    <div className="flex items-center gap-2 bg-[#04060a] px-3 py-1.5 rounded-xl border border-slate-800 font-mono text-xs">
-                      <span className="text-slate-400">Max Iterations:</span>
+                    <div className="h-10 flex items-center gap-2 bg-slate-50 dark:bg-[#04060a] px-3 rounded-xl border border-slate-200 dark:border-slate-800 font-mono text-xs shadow-2xs">
+                      <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Max Iters:</span>
                       <select
                         aria-label="Max Iterations"
                         value={maxIterations}
                         onChange={(e) => setMaxIterations(Number(e.target.value))}
                         disabled={isRefining}
-                        className="bg-slate-900 text-cyan-300 font-bold px-2 py-0.5 rounded border border-slate-700 outline-none cursor-pointer"
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-cyan-300 font-semibold px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 outline-none focus:border-cyan-500 transition-colors cursor-pointer"
                       >
                         {[1, 2, 3, 4, 5].map((num) => (
                           <option key={num} value={num}>
@@ -3039,12 +3058,12 @@ public class Calculator {
                       type="button"
                       onClick={handleRefineTests}
                       disabled={isRefining || !generationResult}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 via-cyan-500 to-teal-400 hover:from-indigo-400 hover:to-teal-300 text-slate-950 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-indigo-950/40"
+                      className="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-gradient-to-r from-indigo-600 via-cyan-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 dark:from-indigo-500 dark:via-cyan-500 dark:to-teal-400 dark:hover:from-indigo-400 dark:hover:to-teal-300 text-white dark:text-slate-950 font-bold text-xs hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-cyan-500/25 whitespace-nowrap"
                     >
                       {isRefining ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Running Refinement...</span>
+                          <span>Running Refinement... {refinementProgress}%</span>
                         </>
                       ) : (
                         <>
@@ -3057,16 +3076,16 @@ public class Calculator {
                 </div>
 
                 {/* Metadata summary grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-800/80 font-mono text-xs">
-                  <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
-                    <span className="text-[10px] text-slate-500 uppercase block">Initial Generation</span>
-                    <span className="text-slate-300 font-semibold truncate block">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/80 font-mono text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <span className="text-[10px] text-slate-500 uppercase block mb-0.5">Initial Generation</span>
+                    <span className="text-slate-800 dark:text-slate-300 font-semibold truncate block">
                       {generationResult ? `${generationResult.generation_id.slice(0, 10)}...` : '--'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
-                    <span className="text-[10px] text-slate-500 uppercase block">Refinement Provider</span>
-                    <span className="text-indigo-400 font-semibold block capitalize">
+                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <span className="text-[10px] text-slate-500 uppercase block mb-0.5">Refinement Provider</span>
+                    <span className="text-indigo-600 dark:text-indigo-400 font-semibold block capitalize">
                       {refinementHistory.length > 0
                         ? refinementHistory[refinementHistory.length - 1].provider
                         : refinementProvider === 'gemini'
@@ -3076,9 +3095,9 @@ public class Calculator {
                             : 'OpenRouter'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
-                    <span className="text-[10px] text-slate-500 uppercase block">Refinement Model</span>
-                    <span className="text-cyan-400 font-semibold block">
+                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <span className="text-[10px] text-slate-500 uppercase block mb-0.5">Refinement Model</span>
+                    <span className="text-cyan-700 dark:text-cyan-400 font-semibold block truncate">
                       {refinementHistory.length > 0
                         ? refinementHistory[refinementHistory.length - 1].model
                         : refinementProvider === 'gemini'
@@ -3088,38 +3107,57 @@ public class Calculator {
                             : 'openai/gpt-4o'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60">
-                    <span className="text-[10px] text-slate-500 uppercase block">Iterations Logged</span>
-                    <span className="text-emerald-400 font-semibold block">{refinementHistory.length}</span>
+                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <span className="text-[10px] text-slate-500 uppercase block mb-0.5">Iterations Logged</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold block">{refinementHistory.length}</span>
                   </div>
                 </div>
               </div>
 
               {/* Progress UI (Section 16) */}
-              {refinementStatusText && (
-                <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-800/60 text-indigo-300 text-xs font-mono flex items-center gap-3 animate-pulse">
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0 text-indigo-400" />
-                  <span className="font-semibold">{refinementStatusText}</span>
+              {(isRefining || refinementStatusText) && (
+                <div className="p-4 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-300 text-xs font-mono space-y-2.5 shadow-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {isRefining ? (
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0 text-indigo-600 dark:text-indigo-400" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      )}
+                      <span className="font-semibold truncate">
+                        {refinementStatusText || 'Running multi-LLM refinement...'}
+                      </span>
+                    </div>
+                    <span className="font-bold tabular-nums text-indigo-700 dark:text-indigo-300 shrink-0">
+                      {refinementProgress}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-indigo-200/70 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500 transition-all duration-300 ease-out"
+                      style={{ width: `${refinementProgress}%` }}
+                    />
+                  </div>
                 </div>
               )}
 
               {/* Error Banner */}
               {refinementError && (
-                <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-3 font-mono">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-3 font-mono">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
                   <div>
                     <strong className="block">Refinement Failed</strong>
-                    <span className="text-rose-300/80">{refinementError}</span>
+                    <span className="text-rose-700 dark:text-rose-300/80">{refinementError}</span>
                   </div>
                 </div>
               )}
 
               {/* ITERATION TABLE (Section 17) */}
-              <div className="rounded-2xl border border-slate-800 bg-[#090d16] p-5 space-y-4 font-mono text-xs">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#090d16] p-5 space-y-4 font-mono text-xs shadow-sm dark:shadow-none">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/70 pb-3">
                   <div className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-indigo-400" />
-                    <h4 className="font-bold text-slate-200 uppercase tracking-wider">
+                    <History className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h4 className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider">
                       Refinement History ({refinementHistory.length})
                     </h4>
                   </div>
@@ -3127,14 +3165,14 @@ public class Calculator {
                 </div>
 
                 {refinementHistory.length === 0 ? (
-                  <div className="p-8 text-center rounded-xl bg-slate-900/30 border border-slate-800/60 text-slate-500 text-xs">
+                  <div className="p-8 text-center rounded-xl bg-slate-50 dark:bg-slate-900/30 border border-slate-200 dark:border-slate-800/60 text-slate-500 text-xs">
                     No refinements run yet. Select max iterations and click &ldquo;Refine Tests&rdquo; to begin.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-500 text-[11px]">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-[11px]">
                           <th className="pb-2.5">Iteration</th>
                           <th className="pb-2.5">Provider</th>
                           <th className="pb-2.5">Model</th>
@@ -3146,46 +3184,46 @@ public class Calculator {
                           <th className="pb-2.5 text-right">View Code</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/50">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                         {refinementHistory.map((item) => (
                           <tr
                             key={item.id}
-                            className={`hover:bg-slate-900/50 transition-colors ${selectedCodeIteration === item.iteration ? 'bg-indigo-950/20' : ''
+                            className={`hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors ${selectedCodeIteration === item.iteration ? 'bg-indigo-50/70 dark:bg-indigo-950/20' : ''
                               }`}
                           >
-                            <td className="py-2.5 font-bold text-indigo-300">
+                            <td className="py-2.5 font-bold text-indigo-600 dark:text-indigo-300">
                               Iteration {item.iteration}
                             </td>
-                            <td className="py-2.5 text-slate-400">{item.provider}</td>
-                            <td className="py-2.5 text-slate-300">{item.model}</td>
+                            <td className="py-2.5 text-slate-600 dark:text-slate-400 capitalize">{item.provider}</td>
+                            <td className="py-2.5 text-slate-700 dark:text-slate-300">{item.model}</td>
                             <td className="py-2.5">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.compilation_status === 'success'
-                                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                                    : 'bg-rose-950 text-rose-300 border border-rose-800'
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.compilation_status === 'success'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
                                   }`}
                               >
                                 {item.compilation_status || 'N/A'}
                               </span>
                             </td>
-                            <td className="py-2.5 text-cyan-400 font-bold">
+                            <td className="py-2.5 text-cyan-600 dark:text-cyan-400 font-bold">
                               {item.line_coverage !== null && item.line_coverage !== undefined
                                 ? `${item.line_coverage.toFixed(1)}%`
                                 : '--'}
                             </td>
-                            <td className="py-2.5 text-teal-400 font-bold">
+                            <td className="py-2.5 text-teal-600 dark:text-teal-400 font-bold">
                               {item.branch_coverage !== null && item.branch_coverage !== undefined
                                 ? `${item.branch_coverage.toFixed(1)}%`
                                 : '--'}
                             </td>
-                            <td className="py-2.5 text-slate-400">
+                            <td className="py-2.5 text-slate-600 dark:text-slate-400">
                               {item.latency_ms ? `${item.latency_ms} ms` : '--'}
                             </td>
                             <td className="py-2.5">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'completed'
-                                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                                    : 'bg-rose-950 text-rose-300 border border-rose-800'
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.status === 'completed'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
                                   }`}
                               >
                                 {item.status}
@@ -3195,9 +3233,9 @@ public class Calculator {
                               <button
                                 type="button"
                                 onClick={() => setSelectedCodeIteration(item.iteration)}
-                                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${selectedCodeIteration === item.iteration
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${selectedCodeIteration === item.iteration
+                                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-xs'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300'
                                   }`}
                               >
                                 {selectedCodeIteration === item.iteration ? 'Active' : 'Inspect'}
@@ -3212,38 +3250,43 @@ public class Calculator {
               </div>
 
               {/* TEST CODE COMPARISON & VIEWER (Section 18) */}
-              <div className="rounded-2xl border border-slate-800 bg-[#090d16] p-5 space-y-4 font-mono text-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                      <Code2 className="w-4 h-4 text-cyan-400" />
-                      <span>Test Code Switcher</span>
-                    </h4>
-                    <p className="text-[11px] text-slate-400">
-                      Compare test suites across iterations without overwriting earlier code.
-                    </p>
+              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#090d16] p-5 sm:p-6 space-y-4 font-mono text-xs shadow-sm dark:shadow-xl">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/70 pb-3.5">
+                    <div>
+                      <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                        <Code2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                        <span>Test Code Switcher</span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Compare test suites across iterations without overwriting earlier code.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+                      {refinementHistory.length + 1} Versions Available
+                    </span>
                   </div>
 
-                  {/* Switcher Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5 bg-[#04060a] p-1 rounded-xl border border-slate-800">
+                  {/* Switcher Pills — single-row scrollable pill bar */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto bg-slate-100/80 dark:bg-[#04060a] p-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => setSelectedCodeIteration(0)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${selectedCodeIteration === 0
-                          ? 'bg-cyan-500 text-slate-950'
-                          : 'text-slate-400 hover:text-white'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 ${selectedCodeIteration === 0
+                          ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800/60'
                         }`}
                     >
-                      Initial Test (Iteration 0)
+                      Initial (Iter 0)
                     </button>
                     {refinementHistory.map((item) => (
                       <button
                         key={item.iteration}
                         type="button"
                         onClick={() => setSelectedCodeIteration(item.iteration)}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${selectedCodeIteration === item.iteration
-                            ? 'bg-indigo-500 text-white'
-                            : 'text-slate-400 hover:text-white'
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 ${selectedCodeIteration === item.iteration
+                            ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800/60'
                           }`}
                       >
                         Iteration {item.iteration}
@@ -3262,8 +3305,8 @@ public class Calculator {
 
                   return (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px]">
-                        <span className="text-slate-300 font-semibold">
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-[11px]">
+                        <span className="text-slate-700 dark:text-slate-300 font-semibold">
                           {selectedCodeIteration === 0
                             ? `Showing Initial ${generationResult?.provider === 'agentrouter' ? 'AgentRouter' : generationResult?.provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} JUnit 5 Test Suite (Iteration 0)`
                             : `Showing Refined Test Suite from Iteration ${selectedCodeIteration}`}
@@ -3272,7 +3315,7 @@ public class Calculator {
                           <button
                             type="button"
                             onClick={() => copyToClipboard(activeCode)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 transition-all shadow-2xs cursor-pointer font-medium"
                           >
                             <Copy className="w-3 h-3" />
                             <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
@@ -3280,7 +3323,7 @@ public class Calculator {
                         </div>
                       </div>
 
-                      <pre className="p-4 rounded-xl border border-slate-800 bg-[#04060a] text-xs text-slate-200 overflow-x-auto max-h-[500px] leading-relaxed">
+                      <pre className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#04060a] text-xs text-slate-800 dark:text-slate-200 overflow-x-auto max-h-[500px] leading-relaxed">
                         <code>{activeCode}</code>
                       </pre>
                     </div>

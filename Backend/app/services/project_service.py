@@ -126,6 +126,58 @@ class ProjectService:
 
     @staticmethod
     def delete_project(db: Session, project_id: str, user_id: str) -> None:
+        from app.models.ai_usage import AIUsage
+        from app.models.coverage_result import CoverageResult
+        from app.models.experiment import Experiment
+        from app.models.experiment_metric import ExperimentMetric
+        from app.models.experiment_run import ExperimentRun
+        from app.models.source_analysis import SourceAnalysis
+        from app.models.source_file import SourceFile
+        from app.models.test_generation import TestGeneration
+        from app.models.test_refinement import TestRefinement
+        from app.models.test_result import TestResult
+
         project = ProjectService.get_project_or_raise(db, project_id, user_id)
-        db.delete(project)
+
+        exp_ids = [
+            row[0]
+            for row in db.query(Experiment.id)
+            .filter(Experiment.project_id == project.id)
+            .all()
+        ]
+        if exp_ids:
+            db.query(ExperimentMetric).filter(
+                ExperimentMetric.experiment_id.in_(exp_ids)
+            ).delete(synchronize_session=False)
+            db.query(ExperimentRun).filter(
+                ExperimentRun.experiment_id.in_(exp_ids)
+            ).delete(synchronize_session=False)
+            db.query(Experiment).filter(
+                Experiment.id.in_(exp_ids)
+            ).delete(synchronize_session=False)
+
+        db.query(AIUsage).filter(AIUsage.project_id == project.id).update(
+            {AIUsage.project_id: None}, synchronize_session=False
+        )
+        db.query(CoverageResult).filter(CoverageResult.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(TestRefinement).filter(TestRefinement.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(TestResult).filter(TestResult.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(TestGeneration).filter(TestGeneration.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(SourceAnalysis).filter(SourceAnalysis.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(SourceFile).filter(SourceFile.project_id == project.id).delete(
+            synchronize_session=False
+        )
+        db.query(Project).filter(Project.id == project.id).delete(
+            synchronize_session=False
+        )
         db.commit()

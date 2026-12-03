@@ -28,27 +28,35 @@ import type {
 } from '../services/resultsApi';
 import { BarChart3, TrendingUp, GitBranch, Crosshair } from 'lucide-react';
 
-// ─── tiny stat pill ───────────────────────────────────────────────────────────
+// ─── premium KPI pill ────────────────────────────────────────────────────────
 function StatPill({
   label,
   value,
   icon: Icon,
   iconColor,
+  iconBg,
 }: {
   label: string;
   value: string;
   icon: React.ComponentType<{ className?: string }>;
   iconColor: string;
+  iconBg: string;
 }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#0d1117] border border-slate-200 dark:border-slate-800/80">
-      <Icon className={`w-3.5 h-3.5 shrink-0 ${iconColor}`} />
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 whitespace-nowrap">
-        {label}
-      </span>
-      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 ml-1 font-mono">
-        {value}
-      </span>
+    <div className="group flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-[#0d1117] border border-slate-200/90 dark:border-slate-800/80 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5 transition-all duration-200 ease-out">
+      <div
+        className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconBg}`}
+      >
+        <Icon className={`w-4 h-4 ${iconColor}`} />
+      </div>
+      <div className="min-w-0">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block truncate">
+          {label}
+        </span>
+        <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+          {value}
+        </span>
+      </div>
     </div>
   );
 }
@@ -102,20 +110,20 @@ export const ResultsPage: React.FC = () => {
         .catch((e) => setComparisonError(e.message ?? 'Failed to load comparison data'))
         .finally(() => setComparisonLoading(false));
 
-      // Fig. 4 — refinement history
+      // Fig. 4 — refinement history (scoped to selected experiment when available)
       setHistoryLoading(true);
       setHistoryError(null);
       resultsApi
-        .getRefinementHistory(projectId, null)
+        .getRefinementHistory(projectId, null, expIdOrNull)
         .then(setHistoryData)
         .catch((e) => setHistoryError(e.message ?? 'Failed to load refinement history'))
         .finally(() => setHistoryLoading(false));
 
-      // Fig. 5 — mutation
+      // Fig. 5 — mutation (scoped to selected experiment & run when available)
       setMutationLoading(true);
       setMutationError(null);
       resultsApi
-        .getMutationComparison(projectId, null, null)
+        .getMutationComparison(projectId, null, null, expIdOrNull, runIdOrNull)
         .then(setMutationData)
         .catch((e) => setMutationError(e.message ?? 'Failed to load mutation data'))
         .finally(() => setMutationLoading(false));
@@ -227,30 +235,35 @@ export const ResultsPage: React.FC = () => {
             </div>
 
             {/* ── QUICK-STATS BAR ─────────────────────────────────────────── */}
-            <div className="flex flex-wrap gap-2">
+            {/* ── KPI SUMMARY BAR ─────────────────────────────────────────── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <StatPill
                 label="Multi-LLM Line Cov."
                 value={lineCov}
                 icon={TrendingUp}
-                iconColor="text-emerald-500"
+                iconColor="text-emerald-600 dark:text-emerald-400"
+                iconBg="bg-emerald-50 border-emerald-200/80 dark:bg-emerald-500/10 dark:border-emerald-500/25"
               />
               <StatPill
                 label="Multi-LLM Branch Cov."
                 value={branchCov}
                 icon={GitBranch}
-                iconColor="text-blue-500"
+                iconColor="text-blue-600 dark:text-blue-400"
+                iconBg="bg-blue-50 border-blue-200/80 dark:bg-blue-500/10 dark:border-blue-500/25"
               />
               <StatPill
                 label="Mutation Score"
                 value={mutScore}
                 icon={Crosshair}
-                iconColor="text-violet-500"
+                iconColor="text-violet-600 dark:text-violet-400"
+                iconBg="bg-violet-50 border-violet-200/80 dark:bg-violet-500/10 dark:border-violet-500/25"
               />
               <StatPill
                 label="Refinement Iters"
                 value={iterations}
                 icon={BarChart3}
-                iconColor="text-cyan-500"
+                iconColor="text-cyan-600 dark:text-cyan-400"
+                iconBg="bg-cyan-50 border-cyan-200/80 dark:bg-cyan-500/10 dark:border-cyan-500/25"
               />
             </div>
 

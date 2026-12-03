@@ -353,6 +353,8 @@ def _run_maven_subprocess(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         env=env,
     )
     try:
@@ -444,7 +446,7 @@ def compile_project(workspace_dir: str, timeout: int = 120) -> MavenResult:
 
 
 def run_tests_in_workspace(
-    workspace_dir: str, timeout: int = 120
+    workspace_dir: str, timeout: int = 120, with_jacoco: bool = True
 ) -> tuple[MavenResult, SurefireReport, JaCoCoCoverage]:
     """
     Execute `mvn test`, parsing Surefire reports and JaCoCo coverage before cleanup.
@@ -462,8 +464,12 @@ def run_tests_in_workspace(
 
     start_time = time.monotonic()
     try:
+        cmd = [mvn_exe, "test"]
+        if with_jacoco:
+            cmd.append("jacoco:report")
+        cmd.extend(["-Dmaven.test.failure.ignore=true", "-B", "--no-transfer-progress"])
         rc, stdout, stderr = _run_maven_subprocess(
-            [mvn_exe, "test", "jacoco:report", "-Dmaven.test.failure.ignore=true", "-B", "--no-transfer-progress"],
+            cmd,
             cwd=workspace_dir,
             timeout=timeout,
             env=_get_build_env(),
@@ -574,7 +580,9 @@ def execute_test_pipeline(
             )
 
         # ── Step 2: JUnit & JaCoCo execution ─────────────────────────────────
-        mvn_res, surefire_rep, coverage = run_tests_in_workspace(workspace_dir, timeout=effective_timeout)
+        mvn_res, surefire_rep, coverage = run_tests_in_workspace(
+            workspace_dir, timeout=effective_timeout, with_jacoco=with_jacoco
+        )
 
         if mvn_res.status == "timeout":
             return PipelineExecutionResult(

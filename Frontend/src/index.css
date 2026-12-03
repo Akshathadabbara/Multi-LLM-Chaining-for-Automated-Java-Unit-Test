@@ -218,12 +218,12 @@ html.light div.bg-gradient-to-b.from-\[\#0e1422\].to-\[\#0a0d16\] {
   box-shadow: 0 20px 40px -12px rgba(6, 182, 212, 0.15) !important;
 }
 
-/* Universal Slate 900 & 800 backgrounds with ANY opacity */
-html.light [class*="bg-slate-900"]:not(button[class*="bg-gradient"]):not(span.relative):not(span[class*="rounded-full"]):not([class*="bg-[#060910]"] *):not([class*="bg-[#03060a]"] *):not([class*="bg-cyan"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-teal"]):not([class*="bg-rose"]):not([class*="bg-indigo"]) {
-  background-color: #f1f5f9 !important;
+/* Universal Slate 900 & 800 subtle surfaces in Light Mode (skip hover-only classes like dark:hover:bg-slate-800) */
+html.light [class*="bg-slate-900"]:not([class*="hover:bg-slate-900"]):not(button[class*="bg-gradient"]):not(span.relative):not(span[class*="rounded-full"]):not([class*="bg-[#060910]"] *):not([class*="bg-[#03060a]"] *):not([class*="bg-cyan"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-teal"]):not([class*="bg-rose"]):not([class*="bg-indigo"]) {
+  background-color: #f8fafc !important;
 }
-html.light [class*="bg-slate-800"]:not(button[class*="bg-gradient"]):not(span.relative):not(span[class*="rounded-full"]):not([class*="bg-[#060910]"] *):not([class*="bg-[#03060a]"] *):not([class*="bg-cyan"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-teal"]):not([class*="bg-rose"]):not([class*="bg-indigo"]) {
-  background-color: #e2e8f0 !important;
+html.light [class*="bg-slate-800"]:not([class*="hover:bg-slate-800"]):not(button[class*="bg-gradient"]):not(span.relative):not(span[class*="rounded-full"]):not([class*="bg-[#060910]"] *):not([class*="bg-[#03060a]"] *):not([class*="bg-cyan"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-teal"]):not([class*="bg-rose"]):not([class*="bg-indigo"]) {
+  background-color: #f1f5f9 !important;
 }
 
 /* HowItWorks CardSwap cards in Light Mode */
@@ -504,7 +504,7 @@ html.light [class*="text-blue-400"]:not(svg):not([class*="bg-[#060910]"] *):not(
   color: #2563eb !important;
 }
 
-html.light [class*="bg-rose-950"],
+html.light [class*="bg-rose-950"]:not([class*="hover:bg-rose-950"]),
 html.light .bg-rose-950 {
   background-color: #fff1f2 !important;
   color: #be123c !important;
@@ -598,9 +598,9 @@ html.light .recharts-legend-item-text {
   color: #334155 !important;
 }
 
-/* Primary Action Buttons: Maintain Deep Contrast Text on Neon Gradients */
-button[class*="from-cyan"],
-a[class*="from-cyan"] {
+/* Primary Action Buttons: Maintain Deep Contrast Text on Neon Gradients in Dark Mode */
+html.dark button[class*="from-cyan"],
+html.dark a[class*="from-cyan"] {
   color: #020617 !important;
 }
 

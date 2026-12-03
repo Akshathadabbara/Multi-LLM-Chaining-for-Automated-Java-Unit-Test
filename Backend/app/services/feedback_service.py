@@ -32,6 +32,9 @@ class FeedbackService:
         class_coverage: Optional[float] = None,
         uncovered_lines: Optional[List[int]] = None,
         uncovered_branches: Optional[List[int]] = None,
+        mutation_score: Optional[float] = None,
+        killed_mutations: Optional[int] = None,
+        survived_mutations: Optional[int] = None,
         previous_refinements: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """
@@ -55,6 +58,11 @@ class FeedbackService:
                 "instruction": instruction_coverage,
                 "method": method_coverage,
                 "class": class_coverage,
+            },
+            "mutation": {
+                "score": mutation_score,
+                "killed": killed_mutations,
+                "survived": survived_mutations,
             },
             "failures": failures or [],
             "uncovered_lines": uncovered_lines or [],
@@ -99,7 +107,10 @@ class FeedbackService:
 {feedback_json_str}
 ```
 
-Please refine and improve the test suite to fix any compilation errors or failing tests, and add test cases to cover the uncovered lines and branches shown above.
+Please refine and improve the test suite:
+1. Fix any compilation errors or failing tests while keeping all existing passing tests.
+2. If line, method, or class coverage is below 100%, inspect EVERY class and method in the Java source file (including `main(String[] args)` and any secondary classes) and add tests to invoke and cover all untested methods, lines, and branches.
+3. If mutation score is below 100% (or surviving mutants > 0), strengthen your assertions to kill surviving PIT mutants: test exact boundary values (`0`, `-1`, exact equality `==`), assert exact numeric state changes, and capture `System.out` (`ByteArrayOutputStream`) to assert printed output on `void` methods.
 Return ONLY the complete, compilable Java JUnit 5 test class.
 """
         return prompt

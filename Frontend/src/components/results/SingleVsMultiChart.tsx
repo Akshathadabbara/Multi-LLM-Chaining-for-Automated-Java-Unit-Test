@@ -38,8 +38,8 @@ import type { ComparisonResponse } from '../../services/resultsApi';
 import { ResearchFigureModal } from './ResearchFigureModal';
 import { FigureExportButton } from './FigureExportButton';
 
-const SINGLE_COLOR = '#0284c7'; // Professional cyan-600 / IEEE blue
-const MULTI_COLOR = '#4f46e5';  // Indigo-600
+const SINGLE_COLOR = '#3b82f6'; // Blue-500 for Single-LLM
+const MULTI_COLOR = '#10b981';  // Emerald-500 (Green) for Multi-LLM
 
 const FIGURE_TITLE = 'Comparison of Single-LLM and Multi-LLM Test Generation';
 const FIGURE_CAPTION =
@@ -146,7 +146,15 @@ export const SingleVsMultiChartInner: React.FC<{ data: ComparisonResponse; paper
               fontWeight: paperMode ? 600 : 500,
             }}
           />
-          <Bar dataKey="Single-LLM" fill={SINGLE_COLOR} radius={[3, 3, 0, 0]} maxBarSize={52}>
+          <Bar
+            dataKey="Single-LLM"
+            fill={SINGLE_COLOR}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={52}
+            isAnimationActive={true}
+            animationDuration={900}
+            animationEasing="ease-out"
+          >
             <LabelList
               dataKey="Single-LLM"
               position="top"
@@ -158,7 +166,15 @@ export const SingleVsMultiChartInner: React.FC<{ data: ComparisonResponse; paper
               }}
             />
           </Bar>
-          <Bar dataKey="Multi-LLM" fill={MULTI_COLOR} radius={[3, 3, 0, 0]} maxBarSize={52}>
+          <Bar
+            dataKey="Multi-LLM"
+            fill={MULTI_COLOR}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={52}
+            isAnimationActive={true}
+            animationDuration={900}
+            animationEasing="ease-out"
+          >
             <LabelList
               dataKey="Multi-LLM"
               position="top"
@@ -180,17 +196,15 @@ export const SingleVsMultiChart: React.FC<Props> = ({ data, loading, error }) =>
   const [modalOpen, setModalOpen] = useState(false);
   const captureRef = useRef<HTMLDivElement>(null);
 
-  // Validate that real experimental data exists for all 6 points
+  // Validate that real experimental coverage data exists
   const hasRealData =
     Boolean(data) &&
     data?.status !== 'insufficient_data' &&
     Boolean(data?.has_data) &&
     data?.single_llm?.line_coverage != null &&
     data?.single_llm?.branch_coverage != null &&
-    data?.single_llm?.mutation_score != null &&
     data?.multi_llm?.line_coverage != null &&
-    data?.multi_llm?.branch_coverage != null &&
-    data?.multi_llm?.mutation_score != null;
+    data?.multi_llm?.branch_coverage != null;
 
   // Differences
   const lineDiff =
@@ -289,20 +303,20 @@ export const SingleVsMultiChart: React.FC<Props> = ({ data, loading, error }) =>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono text-slate-800 dark:text-slate-200">
                 <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                   <td className="py-2.5 px-4 font-sans font-medium text-slate-700 dark:text-slate-300">Line Coverage</td>
-                  <td className="py-2.5 px-4">{fmt(data.single_llm.line_coverage)}</td>
-                  <td className="py-2.5 px-4 font-semibold text-indigo-600 dark:text-indigo-400">{fmt(data.multi_llm.line_coverage)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-blue-600 dark:text-blue-400">{fmt(data.single_llm.line_coverage)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">{fmt(data.multi_llm.line_coverage)}</td>
                   <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400 font-sans">{formatDifference(lineDiff)}</td>
                 </tr>
                 <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                   <td className="py-2.5 px-4 font-sans font-medium text-slate-700 dark:text-slate-300">Branch Coverage</td>
-                  <td className="py-2.5 px-4">{fmt(data.single_llm.branch_coverage)}</td>
-                  <td className="py-2.5 px-4 font-semibold text-indigo-600 dark:text-indigo-400">{fmt(data.multi_llm.branch_coverage)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-blue-600 dark:text-blue-400">{fmt(data.single_llm.branch_coverage)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">{fmt(data.multi_llm.branch_coverage)}</td>
                   <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400 font-sans">{formatDifference(branchDiff)}</td>
                 </tr>
                 <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                   <td className="py-2.5 px-4 font-sans font-medium text-slate-700 dark:text-slate-300">Mutation Score</td>
-                  <td className="py-2.5 px-4">{fmt(data.single_llm.mutation_score)}</td>
-                  <td className="py-2.5 px-4 font-semibold text-indigo-600 dark:text-indigo-400">{fmt(data.multi_llm.mutation_score)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-blue-600 dark:text-blue-400">{fmt(data.single_llm.mutation_score)}</td>
+                  <td className="py-2.5 px-4 font-semibold text-emerald-600 dark:text-emerald-400">{fmt(data.multi_llm.mutation_score)}</td>
                   <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400 font-sans">{formatDifference(mutDiff)}</td>
                 </tr>
               </tbody>

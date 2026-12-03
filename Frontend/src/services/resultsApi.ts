@@ -161,11 +161,16 @@ export const resultsApi = {
   async getRefinementHistory(
     projectId: string,
     generationId?: string | null,
+    experimentId?: string | null,
   ): Promise<RefinementHistoryResponse> {
     if (projectId.startsWith('proj_mock_')) {
       return getMockRefinementHistory(projectId);
     }
-    const qs = buildQuery({ project_id: projectId, generation_id: generationId });
+    const qs = buildQuery({
+      project_id: projectId,
+      generation_id: generationId,
+      experiment_id: experimentId,
+    });
     try {
       return await api.get<RefinementHistoryResponse>(`/api/results/refinement-history${qs}`, true);
     } catch {
@@ -180,6 +185,8 @@ export const resultsApi = {
     projectId: string,
     generationId?: string | null,
     refinementId?: string | null,
+    experimentId?: string | null,
+    runId?: string | null,
   ): Promise<MutationComparisonResponse> {
     if (projectId.startsWith('proj_mock_')) {
       return getMockMutationComparison(projectId);
@@ -188,6 +195,8 @@ export const resultsApi = {
       project_id: projectId,
       generation_id: generationId,
       refinement_id: refinementId,
+      experiment_id: experimentId,
+      run_id: runId,
     });
     try {
       return await api.get<MutationComparisonResponse>(`/api/results/mutation${qs}`, true);
@@ -204,6 +213,7 @@ export const resultsApi = {
       `/api/results/projects/${projectId}/seed-benchmark`,
       {},
       true,
+      300000,
     );
   },
 };

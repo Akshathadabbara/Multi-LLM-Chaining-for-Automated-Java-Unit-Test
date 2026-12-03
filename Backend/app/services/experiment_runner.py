@@ -494,7 +494,7 @@ class ExperimentRunner:
         init_provider = exp.initial_provider or "gemini"
         init_model = exp.initial_model or "gemini-2.5-flash-lite"
         ref_provider = exp.refinement_provider or "openrouter"
-        ref_model = exp.refinement_model or "openai/gpt-4o"
+        ref_model = exp.refinement_model or settings.OPENROUTER_MODEL
         max_iters = min(max(1, exp.max_iterations), 5)
 
         # Step 0: Initial Generation (Gemini) — Single-LLM Baseline

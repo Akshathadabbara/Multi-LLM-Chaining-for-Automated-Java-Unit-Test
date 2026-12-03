@@ -145,12 +145,15 @@ class OpenRouterProvider(AIProvider):
                     if attempt < settings.AI_MAX_RETRIES and status_code in (429, 502, 503):
                         continue
 
-                    # 402 Payment Required — check if affordable token count is mentioned and retry
+                    # 402 Payment Required — auto-fallback to cost-effective gpt-4o-mini or lower max_tokens
                     if status_code == 402:
+                        if payload.get("model") != "openai/gpt-4o-mini":
+                            payload["model"] = "openai/gpt-4o-mini"
+                            continue
                         raw_text = e.response.text
                         import re
                         m = re.search(r'can only afford (\d+)', raw_text)
-                        if m and attempt == 0:
+                        if m and attempt <= 1:
                             affordable = int(m.group(1))
                             if affordable > 200:
                                 payload["max_tokens"] = max(200, affordable - 100)
